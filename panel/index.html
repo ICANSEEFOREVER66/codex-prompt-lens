@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Prompt Lens · 提示词优化</title>
+<style>*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --paper:#f6f7f2;--white:#fff;--ink:#182c28;--green:#116457;--solid:#11695b;
+  --muted:#5c7069;--rule:#d8e2db;--wash:#eff4ed;--focus:#72ab95;--accent:#d8f594;
+  --alert:#874825;--tint:#fff3e1;--placeholder:#7b8a84;
+}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:15px/1.6 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+  padding:0 clamp(15px,5vw,65px) 32px;
+}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.symbols{position:absolute;width:0;height:0}
+header,main{max-width:890px;margin:auto}
+header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.resultActions,.revise,#noticeBox{
+  display:flex;align-items:center;gap:10px
+}
+header{height:80px;border-bottom:1px solid var(--rule);gap:24px}
+.brand{margin-right:auto;font:650 22px/1 "Aptos Display","Segoe UI",sans-serif;letter-spacing:-.65px}
+.brand svg{width:34px;height:34px;stroke:none}
+#connection,.note,.after,.top span,#versionInfo,#refineNotice,#hint{color:var(--muted);font-size:13px}
+#connection{gap:7px;white-space:nowrap}
+#apiSettings,#info{white-space:nowrap}
+#connection::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid currentColor}
+#connection.ready::before{background:#429275;border-color:#429275;box-shadow:0 0 0 3px #3da97919}
+h1,h2,p,pre{margin:0}
+h1{font:700 clamp(30px,4.6vw,44px)/1.25 "Songti SC","STZhongsong","SimSun",serif;letter-spacing:.02em}
+h2{font-size:20px}
+.lead{margin:clamp(24px,5vw,50px) 0 26px}
+.lead p{margin-top:10px;color:var(--muted)}
+.motif{width:156px;height:70px;stroke:#74a690}
+button,input,textarea,select{font:inherit;color:inherit}
+button{
+  justify-content:center;border:1px solid transparent;cursor:pointer;transition:background .15s,box-shadow .15s;
+  line-height:1.35;background:none;font-size:14px;font-weight:600;padding:11px 18px;border-radius:10px
+}
+button:disabled{opacity:.38;cursor:default}
+.plain{border:0;font-weight:500;color:var(--green);padding:5px 0;gap:5px;font-size:13px}
+.plain:hover:enabled{text-decoration:underline;text-underline-offset:4px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.primary{background:var(--solid);color:#fff;box-shadow:0 3px 7px #12382f17}
+.primary svg{color:var(--accent)}
+.primary:hover:enabled{background:#084f42}
+.choice{background:var(--white);border:1px solid #abc6ba;color:var(--green)}
+.choice:hover:enabled{background:var(--wash)}
+.top,.lead,.after,.revise{justify-content:space-between}
+.tools{margin-left:auto;gap:20px}
+.editor,dialog{background:var(--white);border:1px solid var(--rule);border-radius:18px;padding:19px 24px}
+.editor{box-shadow:0 14px 45px -25px #284a3440,0 3px 5px #284a3405}
+.editor:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px #11695b0f}
+label{font-weight:600}
+textarea{resize:vertical;line-height:1.9;display:block;width:100%;min-width:0;border:0;background:transparent;padding:0;margin:15px 0;outline:none}
+.slotHead{height:28px;justify-content:flex-start}
+#resultTitle{outline:0;font:inherit;font-weight:600}
+.timer{margin-left:auto}
+#resultHead .tools{gap:14px}
+#resultHead .tools button{white-space:nowrap}
+.timer{white-space:nowrap;font-variant-numeric:tabular-nums}
+#progressHead strong{font-weight:600;color:var(--green)}
+.textSlot{position:relative;min-width:0;margin:15px 0;font-size:17px;line-height:1.9}
+#original{min-height:110px;margin:0}
+.textSlot.covered #original{visibility:hidden}
+#busy,#results{position:absolute;inset:0;min-width:0}
+#busy{display:grid;place-items:center}
+.waiting{display:grid;justify-items:center;gap:10px}
+#busyTitle{color:var(--green);font-size:14px;font-weight:600;line-height:1.5}
+#busy.streaming{display:block}
+#busy.streaming .waiting{display:none}
+#streamText,#prompt{
+  width:100%;height:100%;padding:0 3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:inherit;line-height:inherit;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain
+}
+#streamText:focus-visible,#prompt:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+#streamText::after{content:"";display:inline-block;height:1em;width:2px;background:var(--green);margin-left:3px;vertical-align:-2px}
+.orbit{display:grid;place-items:center;position:relative;width:44px;height:44px;color:var(--green)}
+.orbit svg{width:21px;height:21px;fill:currentColor}
+.orbit::before,.orbit::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--rule);border-top-color:var(--green);border-right-color:var(--green);animation:rotate 1.3s linear infinite}
+.orbit::after{inset:6px;border-right-color:var(--rule);animation-duration:1.9s;animation-direction:reverse}
+@keyframes rotate{to{transform:rotate(360deg)}}
+textarea::placeholder,input::placeholder{color:var(--placeholder);opacity:1}
+#count,#versionInfo,#elapsed{font-variant-numeric:tabular-nums}
+#customBox{font-size:14px;margin-bottom:18px}
+#customBox input{width:100%;padding:9px;border:1px solid var(--rule);border-radius:8px;margin-top:5px;background:var(--white)}
+.actions{
+  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(85px,.8fr) 1.7fr;
+  border-top:1px solid var(--rule);padding-top:14px;gap:14px
+}
+.actions.local{grid-template-columns:repeat(2,minmax(107px,1fr)) 2.5fr}
+.select{position:relative;display:block;min-width:0;color:var(--muted);font-size:12px;font-weight:500}
+.select::after{
+  content:"";position:absolute;bottom:20px;right:13px;width:6px;height:6px;
+  border-right:1.5px solid var(--green);border-bottom:1.5px solid var(--green);
+  transform:rotate(45deg);pointer-events:none
+}
+select{
+  display:block;appearance:none;cursor:pointer;color:var(--green);width:100%;min-width:0;
+  height:42px;border:none;border-radius:9px;margin-top:5px;
+  background:var(--wash);padding:0 26px 0 12px;font-size:14px;font-weight:600
+}
+select:hover{box-shadow:inset 0 0 0 1px var(--focus)}
+select option{background:var(--white);color:var(--ink)}
+.runActions{display:grid;min-width:0}
+.runActions button{height:43px;white-space:nowrap}
+#optimize,#stop{justify-self:end;width:max(135px,100% - 65px);max-width:100%;font-size:15px}
+#stop{background:var(--wash);border-color:var(--rule)}
+#stop:hover{border-color:var(--focus)}
+.resultActions{justify-content:flex-end;gap:8px}
+.resultActions button{flex:1;max-width:145px;min-width:0;padding:8px 10px;gap:6px}
+.resultActions svg{width:16px;height:16px}
+.resultActions.direct #adopt{flex:1.5}
+.resultActions.direct #adopt[aria-busy=true]{cursor:progress}
+.resultActions.direct #adopt[aria-disabled=true]{opacity:.8}
+#resultMessage{overflow-wrap:anywhere}
+@media(min-width:621px) and (max-width:800px){
+  .resultActions.direct #adopt{flex:1.85;font-size:13px;padding-inline:5px}
+  .resultActions.direct svg{display:none}
+  .resultActions.direct #copyResult{padding-inline:5px}
+}
+@media(max-width:390px){
+  #resultHead .tools{gap:10px}
+  #resultHead .tools button{font-size:12px}
+  #resultHead #versionInfo{display:none}
+}
+.editor select:disabled,.editor input:disabled,#feedback:disabled{opacity:.78;cursor:default;-webkit-text-fill-color:currentColor}
+select:disabled:hover{box-shadow:none}
+.after{margin:12px 3px}
+.hintGroup{min-width:0;overflow-wrap:anywhere}
+#apiShortcut{display:inline;padding:0;margin-left:7px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.after button,#refine,#fallbackLocal{flex:none}
+.after svg{width:15px}
+#hint{text-align:center;margin-top:clamp(20px,6vh,58px)}
+kbd{display:inline-block;padding:1px 6px;margin:0 3px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;font:12px/1.5 "Segoe UI",sans-serif}
+#noticeBox{color:var(--alert);background:var(--tint);padding:10px 14px;justify-content:space-between;border-radius:10px;font-size:14px;margin:12px 0 0;scroll-margin:12px}
+#notice,#refineNotice,#status{overflow-wrap:anywhere}
+#fallbackLocal{font-size:13px;padding:8px 12px}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;margin:12px 2px 0;font-size:12px;color:var(--muted)}
+#timing{font-variant-numeric:tabular-nums}
+.resultFoot{margin:10px 2px}
+.resultFoot button{flex:none;color:var(--muted)}
+#resultMessage{color:var(--green)}
+#nextRound{margin:24px 0 0;scroll-margin:15px}
+#feedbackLabel{font-size:14px}
+#refineTarget{margin:3px 0;overflow-wrap:anywhere}
+.revise{margin-top:8px;background:var(--white);padding:12px 15px;border-radius:14px;border:1px solid var(--rule)}
+.revise:focus-within{border-color:var(--focus)}
+#feedback{flex:1;margin:0;line-height:1.6;min-height:44px}
+#refineNotice:not(:empty){margin-top:6px;color:var(--alert)}
+dialog{color:var(--ink);width:min(550px,95vw);padding:26px;box-shadow:0 24px 70px #122c2960}
+dialog::backdrop{background:#102c2660;backdrop-filter:blur(3px)}
+dialog p,dialog .note{display:block;margin-top:14px}
+#apiDialog{max-height:calc(100dvh - 24px);overflow-wrap:anywhere;scrollbar-width:thin}
+.apiSummary{background:var(--wash);padding:11px 14px;margin-top:14px;border-radius:10px;font-size:13px}
+#apiStatus{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--green)}
+#apiStatus::before{content:"";display:block;flex:none;width:7px;height:7px;border-radius:50%;border:1px solid currentColor}
+#apiStatus.ready::before{background:currentColor}
+#apiTarget{margin:3px 0 0 17px}
+#apiTestRow{border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
+.apiTestLine{display:flex;align-items:center;gap:10px}
+#apiTest{gap:6px;flex:none;white-space:nowrap;font-size:13px;padding:7px 11px;border-radius:8px}
+#apiTest svg{width:16px;height:16px}
+#apiTest[aria-busy=true]{opacity:1;cursor:progress}
+#apiTest[aria-busy=true] svg{display:none}
+#apiTest[aria-busy=true]::before{
+  content:"";width:12px;height:12px;border:2px solid var(--rule);border-top-color:currentColor;
+  border-radius:50%;animation:rotate .9s linear infinite
+}
+#apiTestHint{min-width:0;color:var(--muted);font-size:12px}
+#apiTestStatus:not(:empty){margin-top:8px;color:var(--green)}
+#apiTestStatus[data-state=error]{color:var(--alert)}
+#apiTestStatus[data-state=success]{font-weight:600}
+#apiFields label:not(.check){display:block;font-size:14px;margin:14px 0 5px}
+#apiFields input:not([type=checkbox]){
+  display:block;background:var(--white);width:100%;border:1px solid var(--rule);border-radius:9px;
+  font-size:14px;padding:9px 11px;line-height:1.55
+}
+#apiFields input:focus-visible{outline-offset:1px;outline-width:2px}
+#apiFields .check{font-size:14px;margin-top:16px;gap:8px;font-weight:600}
+#apiFields input[type=checkbox]{width:16px;height:16px;margin:0;flex:none}
+#apiFields small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:5px}
+#apiStorage{border-top:1px solid var(--rule);padding-top:12px}
+#apiStorage:empty{display:none}
+#apiError{color:var(--alert);background:var(--tint);border-radius:8px;padding:8px 10px;font-size:13px}
+#apiClear{color:var(--alert);margin-right:auto}
+#draft{border:1px solid var(--rule);border-radius:9px;padding:11px 14px}
+#draft:focus{border-color:var(--focus)}
+.check{font-weight:400;font-size:13px;gap:5px}
+.check input{accent-color:var(--green)}
+.bar{flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+#status{color:var(--green);font-size:14px}
+#status:not(:empty){margin-top:12px}
+@media(min-width:621px) and (max-width:760px){
+  .resultActions{gap:6px}
+  .resultActions button{padding:8px 6px}
+  .resultActions svg{display:none}
+}
+@media(max-width:620px){
+  header{height:61px;gap:14px}
+  .brand{font-size:20px}.brand svg{width:30px;height:30px}
+  .motif,#hint{display:none}
+  .lead p{font-size:14px}.lead{margin-bottom:20px}
+  .editor,dialog{padding:15px}
+  .textSlot{font-size:16px}
+  .actions{gap:10px;grid-template-columns:1.1fr 1.1fr .8fr}
+  .actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .runActions{grid-column:1/-1}
+  #optimize,#stop{width:100%}
+  .resultActions button{max-width:none}
+  select{padding:0 20px 0 9px;font-size:13px;height:38px}
+  .select::after{bottom:17px;right:10px}
+  .primary,.choice{padding:11px 13px;gap:6px}
+  .after{font-size:12px}
+  #nextRound{margin-top:17px}
+  .revise{padding:10px 12px}
+}
+@media(max-width:540px){
+  #connection{display:none}
+  .after{align-items:flex-start}
+}
+@media(max-width:440px){
+  #noticeBox{align-items:start;flex-direction:column}
+  #roundInfo{font-size:12px}
+  #info span{display:none}
+  #info{min-width:28px}
+  .revise{flex-direction:column;align-items:stretch}
+  #refine{align-self:flex-end;font-size:13px;padding:8px 13px}
+}
+@media(max-width:370px){
+  #count{display:none}
+  .actions{gap:6px}
+  select{padding-left:6px;padding-right:15px;font-size:12px}
+  .select::after{right:7px;width:5px;height:5px}
+  .primary,.choice{padding:10px}
+  .bar{justify-content:stretch}.bar button{flex:1}
+  #apiActions button{flex:none}
+  .slotHead .timer{font-size:11px}
+  .slotHead{gap:5px}
+  #versionInfo,#roundInfo{font-size:11px}
+}
+@media(max-height:500px){
+  body{padding-bottom:5px}
+  header{height:46px}
+  .lead{margin:8px 0}
+  .lead p,.motif,#hint{display:none}
+  .lead h1{font-size:22px}
+  .editor{padding:10px 13px}
+  .textSlot{margin:8px 0}
+  #original{height:86px;min-height:64px}
+  .actions{padding-top:7px}
+  .resultFoot{margin:5px 1px}
+  .waiting{display:flex;align-items:center;gap:12px}
+  .orbit{width:34px;height:34px}
+  .orbit svg{height:15px;width:15px}
+}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--paper:#15201e;--white:#202d2a;--ink:#eff6f1;--green:#88d7bd;--solid:#126955;--muted:#a9bbb5;--rule:#384943;--wash:#304840;--alert:#ffdbb5;--tint:#433626;--placeholder:#a0afa9}
+  .choice{border-color:#4f7666}
+}
+@media(prefers-reduced-motion:reduce){.orbit::before,.orbit::after,#apiTest[aria-busy=true]::before{animation:none}button{transition:none}}</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 1V8M15.5 4.5H22.5"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+<symbol id="guide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.5a3 3 0 1 1 4.5 2.6c-1 .5-1.5 1-1.5 2M12 17h.05"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2h3"/></symbol>
+</svg>
+<header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#11695B"/><g stroke="white" stroke-width="4" fill="none"><circle cx="27" cy="30" r="14"/><path d="M37 40 49 52M21 27h12m-12 6h7"/></g><path fill="#D8F594" stroke="none" d="M46 7q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11"/></svg>Prompt Lens</div>
+<span id="connection"></span>
+<button id="apiSettings" class="plain" aria-haspopup="dialog" aria-controls="apiDialog"><svg aria-hidden="true"><use href="#settings"/></svg>API 设置</button>
+<button id="info" class="plain" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></header>
+<main>
+<div id="composer">
+<div class="lead"><div><h1>优化提示词</h1>
+<p>写下需求，按你选择的方向生成一份提示词。</p></div>
+<svg class="motif" aria-hidden="true" viewBox="0 0 166 68"><g transform="translate(65 34) rotate(-22)" stroke-width="1"><ellipse rx="45" ry="22"/><ellipse cx="9" rx="42" ry="23"/><ellipse cx="18" rx="39" ry="24"/><ellipse cx="27" rx="36" ry="25"/><ellipse cx="36" rx="33" ry="26"/><ellipse cx="45" rx="30" ry="27"/></g><path fill="#156851" stroke="none" d="M141 20q0 15 15 15-15 1-15 15-1-14-15-15 14 0 15-15"/></svg>
+</div>
+<section class="editor" aria-label="需求编辑">
+<div class="top slotHead" id="editHead"><label for="original">原始需求</label><span id="count">0 字</span><div class="tools"><button class="plain" id="sample">试用示例</button><button id="clear" class="plain" disabled>清空</button></div></div>
+<div class="top slotHead" id="progressHead" hidden>
+<strong>定向版</strong>
+<span class="timer"><span id="busyEngine"></span><span id="busyFirst" hidden></span>已用 <span id="elapsed">0</span> 秒</span>
+</div>
+<div class="top slotHead" id="resultHead" hidden>
+<h2 id="resultTitle" tabindex="-1">定向版</h2><span id="versionInfo"></span>
+<div class="tools"><button class="plain" id="editResult" hidden>编辑定向版</button><button class="plain" id="backEdit">← 返回编辑</button></div>
+</div>
+<div class="textSlot">
+<textarea id="original" rows="5" placeholder="例如，帮我整理这次会议的记录，只保留决定和待办事项。" spellcheck="false"></textarea>
+<div id="busy" hidden>
+<div class="waiting">
+<div class="orbit" aria-hidden="true"><svg><use href="#spark"/></svg></div>
+<div id="busyTitle" role="status"></div>
+</div>
+<pre id="streamText" tabindex="0" aria-label="正在生成的定向提示词" hidden></pre>
+</div>
+<div id="results" hidden>
+<pre id="prompt" tabindex="0" aria-labelledby="resultTitle"></pre>
+</div>
+</div>
+<div id="customBox" hidden><label for="custom">自定义方向</label><input id="custom" placeholder="例如，保留老师的语气，只整理分段和错别字" maxlength="1500"></div>
+<div id="controls" class="actions">
+<label class="select">优化引擎
+<select id="engine"><option value="ai">Codex AI</option><option value="api">自定义 API</option><option value="local">本地规则</option></select></label>
+<label class="select">优化方向
+<select id="direction"><option value="auto">智能识别</option><option value="balanced">通用</option><option value="code">编程开发</option><option value="writing">写作表达</option><option value="faithful">忠实整理</option><option value="custom">自定义</option></select></label>
+<label class="select" id="strengthField">优化强度
+<select id="strength"><option value="light">轻度</option><option value="standard" selected>标准</option><option value="deep">深度</option></select></label>
+<div class="runActions">
+<button class="primary" id="optimize" title="Ctrl / ⌘ + Enter" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
+<button class="choice" id="stop" aria-keyshortcuts="Escape" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" stroke="none" fill="currentColor"/></svg>取消生成</button>
+<div class="resultActions" id="resultActions" hidden>
+<button class="choice" id="copyResult"><svg aria-hidden="true"><use href="#copy"/></svg>复制</button>
+<button class="primary" id="adopt">采用</button>
+</div>
+</div>
+</div>
+</section>
+<div id="noticeBox" hidden>
+<span id="notice" role="alert"></span>
+<button class="choice" id="fallbackLocal" hidden>改用本地规则</button>
+</div>
+<div class="after" id="editorFoot"><div class="hintGroup"><span id="engineHint" role="status"></span>
+<button class="plain" id="apiShortcut" aria-haspopup="dialog" hidden>设置 API</button></div>
+<button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
+<div id="hint"><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd> 快速优化</div>
+<div id="resultFoot" hidden>
+<div class="meta"><span id="roundInfo"></span>
+<span id="timing" title="从点击到面板收到首段文字和全部结果的时间。整段返回时两者相同。" hidden></span></div>
+<div class="top resultFoot"><span id="resultMessage" role="status" aria-live="polite"></span>
+<button class="plain" id="cancel">取消本轮优化</button></div>
+<section id="nextRound" hidden aria-labelledby="feedbackLabel">
+<label for="feedback" id="feedbackLabel">还想怎样调整？</label>
+<p class="note" id="refineTarget" hidden></p>
+<div class="revise">
+<textarea id="feedback" rows="2" placeholder="例如，更精简一些，保留原有的语气。" spellcheck="false"></textarea>
+<button class="primary" id="refine" title="Ctrl / ⌘ + Enter"><svg aria-hidden="true"><use href="#repeat"/></svg>继续优化</button>
+</div>
+<p id="refineNotice" role="status"></p>
+</section>
+</div>
+</div>
+</main>
+<dialog id="apiDialog" aria-labelledby="apiTitle" aria-describedby="apiStatus">
+<div class="top"><h2 id="apiTitle">自定义 API</h2><button class="plain close" id="apiClose">关闭</button></div>
+<div class="apiSummary">
+<div id="apiStatus" role="status"></div>
+<div id="apiTarget" hidden></div>
+<div id="apiTestRow" hidden>
+<div class="apiTestLine">
+<button id="apiTest" class="choice" type="button" aria-describedby="apiTestHint" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>测试连接</button>
+<span id="apiTestHint">不发送提示词，不生成内容。</span>
+</div>
+<div id="apiTestStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+</div>
+<p id="apiGuide" class="note"></p>
+<div id="apiFields" hidden>
+<label for="apiEndpoint">API 地址</label>
+<input id="apiEndpoint" type="url" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="https://api.example.com/v1" aria-describedby="apiEndpointHint">
+<small id="apiEndpointHint">默认预填 DeepSeek。也可填写其他兼容 OpenAI 的服务地址或完整的 /chat/completions 地址。</small>
+<label for="apiModel">模型名称</label>
+<input id="apiModel" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="填写服务商提供的模型 ID">
+<label for="apiKey">API 密钥</label>
+<input id="apiKey" type="password" spellcheck="false" autocomplete="new-password" autocapitalize="off" aria-describedby="apiKeyHint">
+<small id="apiKeyHint"></small>
+<label class="check" for="apiDefault"><input type="checkbox" id="apiDefault">设为面板默认引擎</label>
+<small>未勾选时，新面板默认使用 Codex AI。全局主动模式不受影响。</small>
+</div>
+<p id="apiStorage" class="note"></p>
+<p id="apiError" role="alert" hidden></p>
+<div class="bar" id="apiActions" hidden>
+<button id="apiClear" class="plain" hidden>忘记配置</button>
+<button id="apiSave" class="primary">保存并使用</button>
+</div>
+</dialog>
+<dialog id="confirm">
+<div class="top"><h2 id="selected">采用定向版</h2><button class="plain close">返回</button></div>
+<label class="note" for="draft" id="draftLabel">可继续编辑。复制只包含下方文字。</label>
+<textarea id="draft" rows="8" spellcheck="false"></textarea>
+<label class="check" id="skipLabel"><input id="skip" type="checkbox" checked>放入 Codex 时加上「直接执行：」，避免再次预览</label>
+<p id="destNote" class="note"></p>
+<div class="bar"><button id="copyBtn" class="choice"><svg><use href="#copy"/></svg>复制文本</button><button id="openBtn" class="primary">预填新会话</button></div>
+<div id="status" aria-live="polite" role="status"></div>
+</dialog>
+<dialog id="permission"><h2 id="question"></h2><p id="detail"></p>
+<div class="bar"><button class="choice close">取消</button><button id="accept" class="primary">继续</button></div></dialog>
+<dialog id="about"><div class="top"><h2>使用说明</h2><button class="plain close">关闭</button></div>
+<p><strong>Codex AI</strong> 点击优化后，将原始需求和所选偏好交给 Codex 生成一份定向提示词。轻度侧重措辞，标准兼顾措辞与结构，深度会更充分地整理目标和约束。不会执行原任务。</p>
+<p><strong>自定义 API</strong> 在智能面板的「API 设置」里保存兼容 OpenAI 的服务地址与模型。选择该引擎后，点击优化会将需求和偏好发送到显示的服务。浏览器可实时查看服务返回的文字，会话内在生成结束后一次显示。</p>
+<p><strong>本地规则</strong> 在页面内整理文字，无需连接模型。可选通用、编程、写作、忠实整理或自定义方向。</p>
+<p><strong>继续调整</strong> 加载动画和定向版都在原来的输入框内显示。点击「继续优化」会将原始需求、偏好、上轮定向版和本次反馈交给当前引擎。取消生成保留输入和上轮结果。返回编辑会清除结果，保留原始需求和设置。</p>
+<p><strong>复制技能请求</strong> 在已安装 Prompt Lens 的会话中手动发送这条请求，也能让 Codex 生成一份定向提示词。</p>
+<p><strong>使用结果</strong> 点击「填入对话框」将定向版放入当前草稿，发送前可以检查和修改。点击「编辑定向版」可先修改内容或取消「直接执行」前缀。Windows 本机网页需在 Codex 当前会话的右侧打开，写入时本机助手会核对输入框和原有文字。无法定位时请使用「复制」。</p>
+<p>面板不主动保存草稿。复制会写入系统剪贴板，交给 Codex 的内容按客户端设置处理。</p>
+</dialog>
+<script>// No host dependencies. The browser bundle and Node tests use the same rules.
+;(() => {
+  'use strict';
+
+  const directions = {
+    balanced: '围绕原目标组织内容，遵守已给出的范围与格式，不把未说明的细节当作事实。',
+    code: '聚焦指定行为与边界，沿用项目已有约定，避免改动无关部分。',
+    writing: '紧扣主题，理顺段落和衔接，精简重复表达，保留指定的语气与读者定位。',
+    faithful: '只调整语序、分段、标点和错字。保留原意、术语、数字和说话人，不扩写，不附加说明。'
+  };
+
+  // Touch only a polite opening followed by a recognizable request verb.
+  const opening = /^(?:(?:您好|你好)[，,！!。][ \t]*)?(?:(?:我想)?请[你您]?(?:帮我|帮忙)?|麻烦[你您]?(?:帮我|帮忙)?|帮我|帮忙)[ \t]*(?=写|做|整理|总结|提取|提炼|生成|设计|修复|实现|开发|创建|修改|优化|检查|分析|解释|翻译|润色|校对|改写|对比|制作|编写|处理|列出|梳理)/u;
+  const verbatim = /原样(?:照抄|复制|输出|返回)|一字不改|逐字照抄|[?？]|^[\p{Script=Han}A-Za-z0-9_-]+[./\\]/u;
+  const plain = /^[\p{Script=Han}A-Za-z0-9 ，。；：、]+$/u;
+  const dependent = /如果|倘若|假如|除非|否则|当|例如|比如|举例|如下|原文|正文|素材|翻译|引用|：/u;
+  const boundary = /[，。；](?= *(?:要求|必须|请勿|不要|不得|不可|禁止|务必|仅限|只(?:用|能|保留|允许|输出)|不(?:超过|少于|允许|修改|改变)|保留|限制在|字数|输出格式))/u;
+
+  function optimize(text, direction = 'balanced', custom = '') {
+    if (typeof text !== 'string' || !text.trim()) throw new Error('请先输入原始需求。');
+    if (typeof direction !== 'string' || (direction !== 'custom' && !Object.hasOwn(directions, direction))) {
+      throw new Error('请选择有效的优化方向。');
+    }
+    const focus = direction === 'custom' ? custom : directions[direction];
+    if (typeof focus !== 'string' || !focus.trim()) throw new Error('请填写自定义优化方向。');
+
+    const exact = verbatim.test(text);
+    const draft = exact ? text : text.replace(opening, '请');
+    // Only split simple, independent clauses. Leave rich text and line endings intact.
+    const cut = !exact && plain.test(draft) && !dependent.test(draft) ? draft.search(boundary) : -1;
+    const guidance = '【处理方向】\n' + focus;
+    if (cut > 0) {
+      const goal = draft.slice(0, cut) + '。';
+      const limits = draft.slice(cut + 1).trimStart();
+      return {
+        prompt: '【任务目标】\n' + goal + '\n\n【原始约束】\n' + limits + '\n\n' + guidance,
+        direction
+      };
+    }
+    // Put source material last so a trailing code block cannot swallow the guidance.
+    return { prompt: guidance + '\n\n【目标与原始约束】\n' + draft, direction };
+  }
+
+  globalThis.PromptLens = { optimize };
+})();</script>
+<script>(() => {
+  'use strict';
+  const framed = parent !== window;
+  const token = !framed && location.protocol === 'http:' && location.hostname === '127.0.0.1'
+    && document.querySelector('meta[name="lens-token"]')?.content;
+  let hostOrigin = null;
+  let sequence = 0;
+  function connect(capabilities, origin) {
+    if (framed && hostOrigin === null && capabilities?.serverTools && typeof origin === 'string' && origin) {
+      hostOrigin = origin;
+    }
+  }
+  const available = () => Boolean(token || hostOrigin);
+  const expired = '智能面板连接已断开，请重新运行「启动智能面板.cmd」并打开新页面。';
+  const malformed='服务未返回完整的定向版，请重试。';
+  let current=null;
+  async function stream(response, onDelta) {
+    const reader=response.body.getReader();
+    const decoder=new TextDecoder('utf-8',{fatal:true});
+    let pending='',size=0;
+    try {
+      for (;;) {
+        const {value,done}=await reader.read();
+        if (done) throw Error(malformed);
+        size+=value.byteLength;
+        if (size>4*1024*1024) throw Error(malformed);
+        const lines=(pending+decoder.decode(value,{stream:true})).split('\n');
+        pending=lines.pop();
+        for (const line of lines) {
+          const item=JSON.parse(line);
+          if (item.type==='error') throw Error(item.error||malformed);
+          if (item.type==='delta' && typeof item.text==='string') onDelta?.(item.text);
+          else if (item.type==='done') return {prompt:item.prompt,direction:item.direction};
+          else throw Error(malformed);
+        }
+      }
+    } finally {reader.cancel().catch(()=>{});}
+  }
+  async function localService(args, signal, onDelta, path='/api/optimize') {
+    let response, data;
+    try {
+      response = await fetch(path, {
+        method:'POST', cache:'no-store', credentials:'omit', mode:'same-origin', redirect:'error',
+        headers:{'Content-Type':'application/json', 'X-Lens-Token':token},
+        body:JSON.stringify(args), signal
+      });
+      if (response.ok && response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))
+        return stream(response,onDelta);
+      data = await response.json();
+    } catch {
+      throw Error(signal?.aborted ? '已取消本次优化。' : expired);
+    }
+    if (!response.ok) throw Error(typeof data?.error === 'string' ? data.error : expired);
+    return data;
+  }
+  function viaHost(args, signal, name="optimize_prompt") {
+    return new Promise((resolve, reject) => {
+      const id = 'lens-' + Date.now() + '-' + (++sequence);
+      const send = msg => parent.postMessage({jsonrpc:'2.0', ...msg}, hostOrigin === 'null' ? '*' : hostOrigin);
+      const cleanup = () => {
+        clearTimeout(timer);
+        window.removeEventListener('message', receive);
+        signal?.removeEventListener('abort', cancel);
+      };
+      function finish(error) {
+        cleanup();
+        reject(Error(error));
+        try { send({method:'notifications/cancelled', params:{requestId:id}}); } catch { /* host closed */ }
+      }
+      const cancel = () => finish('已取消本次优化。');
+      function receive(event) {
+        const msg = event.data;
+        if (event.source !== parent || event.origin !== hostOrigin ||
+            msg?.jsonrpc !== '2.0' || msg.id !== id || msg.method) return;
+        cleanup();
+        const result = msg.result;
+        const body = result?.content?.find?.(item => item.type === 'text')?.text;
+        if (msg.error || !result) return reject(Error('会话未能调用优化工具，请重试或运行「启动智能面板.cmd」。'));
+        if (result.isError) return reject(Error(body || '本次优化未完成，请重试。'));
+        try { resolve(result.structuredContent ?? JSON.parse(body)); }
+        catch { reject(Error('未收到有效的提示词，请重试。')); }
+      }
+      const timer = setTimeout(() => finish('会话优化超时，请重试或运行「启动智能面板.cmd」。'), name==='api_status' ? 3500 : 61000);
+      signal?.addEventListener('abort', cancel, {once:true});
+      window.addEventListener('message', receive);
+      try { send({id, method:'tools/call', params:{name, arguments:args}}); }
+      catch { cleanup(); reject(Error('会话未连接，请重新打开面板。')); }
+    });
+  }
+  async function configRequest(op,input={}) {
+    if(!available() || (!token && op!=='status')) throw Error('请用本机智能面板管理 API 设置。');
+    const data=token ? await localService({...input,op},undefined,undefined,'/api/settings')
+      : await viaHost({},undefined,'api_status');
+    if(typeof data?.configured!=='boolean' || typeof data.model!=='string' || typeof data.endpoint!=='string')
+      throw Error('无法读取 API 设置。');
+    current=Object.freeze({...data,editable:Boolean(token && data.editable)});
+    return current;
+  }
+  function canTest() {
+    return Boolean(token && current?.editable && current.configured && current.hasKey &&
+      /^https:\/\/api\.deepseek\.com\/(?:v1\/)?chat\/completions$/.test(current.endpoint));
+  }
+  async function test() {
+    if (!canTest()) throw Error('请先在本机智能面板保存官方 DeepSeek 配置。');
+    const data = await localService({
+      op:'test', apiEndpoint:current.endpoint, apiModel:current.model
+    }, undefined, undefined, '/api/settings');
+    if (typeof data?.message !== 'string' || !data.message.trim()) throw Error('未收到有效的连接测试结果。');
+    return { message:data.message };
+  }
+  async function run(args, {signal,onDelta} = {}) {
+    if (!available()) throw Error('请先连接 Codex 优化服务。');
+    if (signal?.aborted) throw Error('已取消本次优化。');
+    if(args.engine==='api'){
+      if(!current?.configured) throw Error('请先配置 API 地址、模型和密钥。');
+      args={...args,apiEndpoint:current.endpoint,apiModel:current.model};
+    }
+    const data = await (token ? localService(args, signal, onDelta) : viaHost(args, signal));
+    if (typeof data?.prompt !== 'string' || !data.prompt.trim() || data.prompt.length > 30000 ||
+        Object.keys(data).some(key => !['prompt','direction'].includes(key)))
+      throw Error('没有收到有效的定向提示词，请重试。');
+    return data;
+  }
+  const canFill = Boolean(token && document.querySelector('meta[name="lens-draft"]')?.content === 'windows');
+  async function fill(text, signal) {
+    if (!canFill) throw Error('当前面板不支持写入草稿。');
+    const reply = await localService({text}, signal, undefined, '/api/draft');
+    if (reply?.ok !== true) throw Error('请检查当前草稿，避免重复填入。');
+  }
+  globalThis.LensAI = Object.freeze({connect,available,run,canTest,test,canFill,fill,
+    settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
+})();</script>
+<script>(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const original = $('original'), direction = $('direction'), custom = $('custom');
+  const engine = $('engine'), strength = $('strength'), feedback = $('feedback');
+  const preview = $('confirm'), draft = $('draft'), status = $('status');
+  const framed = parent !== window;
+  const aiReady = () => !!globalThis.LensAI?.available?.();
+  const localPanel = !framed && location.protocol === 'http:' && location.hostname === '127.0.0.1';
+  const apiDialog = $('apiDialog'), endpoint = $('apiEndpoint'), model = $('apiModel'), apiKey = $('apiKey');
+  const activate = '请运行「启动智能面板.cmd」或 node mcp/launch.mjs，在本机智能面板中配置 API。';
+  let config = null, reading = null, settingsBusy = false, readFailed = false, engineChosen = false;
+  let initialized;
+  const handshake = new Promise(resolve => { initialized = resolve; });
+  const resultText = $('prompt');
+  let job = null, round = 0, restoreAuto = false;
+  let hostReady = false, origin = null, pending = null, requestId = 1;
+  let kind = '', sample = 0;
+  const localFill = localPanel && globalThis.LensAI?.canFill === true;
+  const directDraft = () => hostReady || localFill;
+  let filled = false;
+  function draftHost(result) {
+    const info = result.hostInfo, caps = result.hostCapabilities;
+    const group = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    // Older hosts can support messages but ignore the no-send flag. Restrict
+    // one-click drafts to recent date-versioned hosts with both capabilities.
+    const match = /^(?:20)?(\d{2})\.(\d{4})\.\d+(?:\.\d+)?$/.exec(info?.version || '');
+    return !!match && Number(match[1]+match[2]) >= 261218 &&
+      group(caps?.experimental?.['openai/message']) && group(caps?.message?.text);
+  }
+  const examples = [
+    '帮我整理这次会议的记录，只保留决定和待办事项，不要补写没有提到的负责人。',
+    '帮我修复登录页连续点击两次提交会发出两次请求的问题，不修改现有接口。',
+    '请帮我写一封给老客户的活动邀请信，字数不超过三百字，保留轻松亲切的语气。',
+    '请帮我整理这份课堂口述稿，保留老师原话和课堂问答，不要新增讲稿外的内容。'
+  ];
+  const count = value => Array.from(value).length + ' 字';
+  const canEdit = () => localPanel && config?.editable === true;
+  function target() {
+    if (!config?.configured) return '';
+    let host;
+    try { host = new URL(config.endpoint).host; } catch { return ''; }
+    return host ? host + ' · ' + config.model : '';
+  }
+  function updateEngine() {
+    const local = engine.value === 'local';
+    const api = engine.value === 'api';
+    const online = !local && aiReady();
+    const connecting = !local && !online && framed && origin === null;
+    const loading = !!reading && !local && (api || !engineChosen);
+    const ready = online && api && !!target();
+    $('connection').textContent = local ? '本地规则' : connecting || loading ? '正在连接'
+      : api ? (ready ? 'API 已配置' : 'API 未配置') : online ? 'Codex 已连接' : 'Codex 未连接';
+    $('connection').classList.toggle('ready', !loading && (local || (api ? ready : online)));
+    $('optimize').disabled = loading || !!job;
+    $('apiShortcut').hidden = !api || loading || ready || !localPanel;
+    $('engineHint').textContent = local ? '仅在本页处理，不调用模型。' : loading ? '正在读取面板设置。'
+      : api ? (ready ? '将需求和偏好发送至 ' + target() : connecting ? '正在连接会话面板。'
+        : !localPanel ? activate : readFailed ? '无法读取配置，请重新打开 API 设置。' : '请先设置服务地址和模型。')
+      : online ? '使用 Codex 额度优化提示词，不执行原任务。'
+      : connecting ? '正在检查会话中的 Codex 连接。'
+      : '未连接 Codex，可切换到本地规则。';
+    $('controls').classList.toggle('local', local);
+    $('strengthField').hidden = local;
+    direction.options[0].hidden = direction.options[0].disabled = local;
+    if (local && direction.value === 'auto') {
+      restoreAuto = true;
+      direction.value = 'balanced';
+    } else if (!local && restoreAuto) {
+      direction.value = 'auto';
+      restoreAuto = false;
+    }
+  }
+  function notice(message = '', fallback = false) {
+    $('notice').textContent = message;
+    $('noticeBox').hidden = !message;
+    $('fallbackLocal').hidden = !fallback;
+  }
+  function confirmAction(title, detail, action) {
+    $('question').textContent = title;
+    $('detail').textContent = detail;
+    $('accept').onclick = () => { $('permission').close(); action(); };
+    $('permission').showModal();
+  }
+  // Keep only public fields. The key is never restored to the page or included in a prompt.
+  function applySettings(data) {
+    const { configured, endpoint, model, hasKey, defaultApi, editable, storage } = data;
+    config = { configured, endpoint, model, hasKey, defaultApi, editable, storage };
+    readFailed = false;
+  }
+  function readSettings(initial = false) {
+    if (reading || settingsBusy || !aiReady() || typeof globalThis.LensAI?.settings !== 'function') return;
+    reading = Promise.resolve().then(() => globalThis.LensAI.settings()).then(data => {
+      applySettings(data);
+      if (initial && !engineChosen && !job && config.defaultApi && target()) engine.value = 'api';
+    }).catch(() => {
+      config = null;
+      readFailed = true;
+    }).finally(() => {
+      reading = null;
+      updateEngine();
+      if (apiDialog.open) renderSettings();
+    });
+    updateEngine();
+    if (apiDialog.open) renderSettings();
+  }
+  function keyHint() {
+    const keep = config?.hasKey && config.endpoint === endpoint.value.trim();
+    apiKey.placeholder = keep ? '已保存，留空沿用' : '输入 API 密钥';
+    $('apiKeyHint').textContent = keep ? '密钥不回显。留空沿用已保存的密钥，填写则替换。'
+      : '更换地址需重新填写密钥。本机无鉴权服务可留空。';
+  }
+  function unchanged() {
+    return config && endpoint.value === config.endpoint && model.value === config.model &&
+      !apiKey.value && $('apiDefault').checked === config.defaultApi;
+  }
+  function testStatus(state, message) {
+    $('apiTest').setAttribute('aria-busy', String(state === 'loading'));
+    $('apiTestStatus').dataset.state = state;
+    $('apiTestStatus').textContent = message;
+  }
+  function resetTest() {
+    const supported = !reading && canEdit() && globalThis.LensAI?.canTest?.();
+    $('apiTestRow').hidden = !supported;
+    $('apiTest').disabled = !supported || settingsBusy || !unchanged();
+    $('apiTestHint').textContent = supported && !unchanged()
+      ? '请先保存改动，再测试连接。' : '不发送提示词，不生成内容。';
+    testStatus('', '');
+  }
+  function lockSettings(locked) {
+    settingsBusy = locked;
+    for (const control of apiDialog.querySelectorAll('button, input')) control.disabled = locked;
+    if (!locked) $('apiTest').disabled = $('apiTestRow').hidden || !unchanged();
+  }
+  async function testConnection() {
+    if (!apiDialog.open || settingsBusy || reading || !canEdit() ||
+        !globalThis.LensAI?.canTest?.() || !unchanged()) return;
+    lockSettings(true);
+    $('apiError').hidden = true;
+    testStatus('loading', '正在测试 DeepSeek 连接…');
+    try {
+      const result = await globalThis.LensAI.test();
+      testStatus('success', result.message);
+    } catch (error) {
+      testStatus('error', error?.message || '连接测试失败，请稍后重试。');
+    } finally {
+      lockSettings(false);
+    }
+  }
+  function renderSettings() {
+    const editable = !reading && canEdit();
+    const saved = config?.configured && !reading;
+    apiKey.value = '';
+    $('apiFields').hidden = $('apiActions').hidden = !editable;
+    $('apiClear').hidden = !editable || !saved;
+    $('apiError').hidden = true;
+    $('apiStatus').classList.toggle('ready', !!saved);
+    $('apiStatus').textContent = reading ? '正在读取设置' : readFailed ? '无法读取配置'
+      : saved ? '已保存 · ' + (config.hasKey ? '密钥已保存' : '无密钥') + (config.defaultApi ? ' · 面板默认' : '')
+      : '尚未配置';
+    $('apiTarget').textContent = saved ? target() : '';
+    $('apiTarget').hidden = !saved;
+    $('apiStorage').textContent = config?.storage || '';
+    $('apiGuide').textContent = reading ? '正在检查本机的 API 配置。'
+      : readFailed ? '读取设置失败，请重新打开智能面板后重试。'
+      : editable ? '点击优化后，需求和偏好会发送至所选服务。继续优化时还会附上当前结果和反馈。'
+      : framed && saved ? '会话面板仅使用已保存的服务。更改配置请打开本机智能面板。'
+      : activate;
+    if (editable) {
+      endpoint.value = config.endpoint || 'https://api.deepseek.com';
+      model.value = config.model || 'deepseek-flash';
+      $('apiDefault').checked = !!config.defaultApi;
+      keyHint();
+    }
+    resetTest();
+  }
+  function openSettings() {
+    if (job || apiDialog.open) return;
+    renderSettings();
+    apiDialog.showModal();
+    if (!config) readSettings();
+  }
+  function settingsError(message, field) {
+    $('apiError').textContent = message;
+    $('apiError').hidden = false;
+    field?.focus();
+    $('apiError').scrollIntoView({block:'nearest'});
+  }
+  function loopback(url) {
+    return ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+  }
+  async function writeSettings(remove = false) {
+    if (!apiDialog.open || !canEdit() || reading || settingsBusy) return;
+    const address = endpoint.value.trim(), modelId = model.value.trim();
+    if (!remove) {
+      let url;
+      try { url = new URL(address); } catch { return settingsError('请填写完整的 API 地址。', endpoint); }
+      if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback(url))) {
+        return settingsError('请使用 HTTPS 地址，只有本机回环服务可以使用 HTTP。', endpoint);
+      }
+      if (url.username || url.password || url.search || url.hash) {
+        return settingsError('请移除地址中的账号、密码、查询参数或片段。', endpoint);
+      }
+      if (!modelId) return settingsError('请填写模型名称。', model);
+      if (!loopback(url) && !apiKey.value.trim() && !(config.hasKey && config.endpoint === address)) {
+        return settingsError('请为该地址填写 API 密钥。', apiKey);
+      }
+    }
+    lockSettings(true);
+    $('apiError').hidden = true;
+    try {
+      const operation = remove ? globalThis.LensAI.clear() : globalThis.LensAI.save({
+        endpoint:address, model:modelId, key:apiKey.value.trim(), defaultApi:$('apiDefault').checked
+      });
+      apiKey.value = '';
+      applySettings(await operation);
+      engineChosen = true;
+      engine.value = remove ? 'ai' : 'api';
+      updateEngine();
+      invalidate();
+      renderSettings();
+      apiDialog.close();
+    } catch {
+      settingsError(remove ? '无法清除配置，请重新打开面板后重试。'
+        : '保存失败，请检查地址、模型和密钥后重试。');
+    } finally {
+      apiKey.value = '';
+      lockSettings(false);
+      resetTest();
+    }
+  }
+  $('apiSettings').onclick = $('apiShortcut').onclick = openSettings;
+  $('apiTest').onclick = testConnection;
+  $('apiSave').onclick = () => writeSettings();
+  $('apiClear').onclick = () => confirmAction('忘记 API 配置？',
+    '将清除本机保存的地址、模型和密钥。面板将恢复使用 Codex AI。', () => writeSettings(true));
+  endpoint.oninput = keyHint;
+  for (const field of [endpoint, model, apiKey, $('apiDefault')]) field.addEventListener('input', resetTest);
+  apiDialog.oncancel = event => { if (settingsBusy) event.preventDefault(); };
+  apiDialog.onclose = () => { apiKey.value = ''; };
+  window.addEventListener('pagehide', () => { apiKey.value = ''; });
+  // One editor stays mounted. The original textarea keeps the slot's size,
+  // including the user's manual resize, while the preview occupies its bounds.
+  const slot = document.querySelector('.textSlot');
+  function renderSlot() {
+    const busy = !!job, previewing = round > 0, editing = !busy && !previewing;
+    const result = previewing && !busy;
+    slot.classList.toggle('covered', !editing);
+    slot.setAttribute('aria-busy', String(busy));
+    $('editHead').hidden = !editing;
+    $('progressHead').hidden = $('busy').hidden = $('stop').hidden = !busy;
+    $('resultHead').hidden = $('results').hidden = $('resultActions').hidden = !result;
+    $('optimize').hidden = !editing;
+    $('optimize').disabled = busy || (!!reading && engine.value !== 'local' &&
+      (engine.value === 'api' || !engineChosen));
+    $('editorFoot').hidden = $('hint').hidden = previewing;
+    $('deep').hidden = !editing;
+    $('resultFoot').hidden = !previewing;
+    $('adopt').disabled = $('copyResult').disabled = !result;
+    $('refine').disabled = feedback.disabled = $('cancel').disabled = busy;
+    updateTarget();
+    for (const el of [original, custom, engine, direction, strength, $('apiSettings'), $('apiShortcut')]) {
+      el.disabled = !editing;
+    }
+  }
+  function revealSlot() {
+    // Only scroll if the first line is outside a short viewport.
+    const {top} = slot.getBoundingClientRect();
+    if (top < 0 || top + 32 > window.innerHeight) slot.scrollIntoView({block:'nearest'});
+  }
+  function invalidate() {
+    $('count').textContent = count(original.value);
+    $('clear').disabled = !original.value;
+    $('customBox').hidden = direction.value !== 'custom';
+    notice();
+    feedback.value = $('refineNotice').textContent = '';
+    round = 0;
+    filled = false;
+    resultText.textContent = '';
+    renderSlot();
+  }
+  function returnToEditor() {
+    invalidate();
+    original.focus({preventScroll:true});
+    revealSlot();
+  }
+  function checked() {
+    if (!original.value.trim()) { original.focus(); throw Error('请先输入需求，或点「试用示例」。'); }
+    if (direction.value === 'custom' && !custom.value.trim()) { custom.focus(); throw Error('请填写本次优化方向。'); }
+    return original.value;
+  }
+  const seconds = ms => (ms / 1000).toFixed(2) + ' 秒';
+  function showResults(result, request) {
+    if (typeof result?.prompt !== 'string' || !result.prompt.trim()) {
+      throw Error('没有收到定向提示词，请重试。');
+    }
+    const matched = Array.from(direction.options).find(o => o.value === result.direction);
+    const focus = matched?.textContent ?? direction.selectedOptions[0].textContent;
+    round++;
+    filled = false;
+    resultText.textContent = result.prompt;
+    $('versionInfo').textContent = count(result.prompt);
+    $('resultMessage').textContent = '仅预览，未执行任务';
+    $('roundInfo').textContent = request
+      ? request.label + ' · 第 ' + round + ' 轮 · ' + focus + ' · ' + strength.selectedOptions[0].textContent
+      : '本地规则 · ' + focus;
+    $('timing').hidden = !request;
+    if (request) {
+      const total = performance.now() - request.since;
+      $('timing').textContent = '首字 ' + seconds(request.first ?? total) + ' · 总耗时 ' + seconds(total);
+    }
+    $('refineTarget').hidden = !request?.destination;
+    $('refineTarget').textContent = request?.destination
+      ? '将需求、偏好、当前结果和反馈发送至 ' + request.destination : '';
+    $('nextRound').hidden = !request;
+    feedback.value = $('refineNotice').textContent = '';
+    if (request) finish();
+    renderSlot();
+    resultText.scrollTop = 0;
+    $('resultTitle').focus({preventScroll:true});
+    revealSlot();
+  }
+  function start(revising) {
+    const controller = new AbortController();
+    const since = performance.now();
+    const label = engine.selectedOptions[0].textContent;
+    const destination = engine.value === 'api' ? target() : '';
+    $('busyEngine').textContent = label + ' · ';
+    $('busyFirst').hidden = true;
+    $('elapsed').textContent = '0.0';
+    $('busyTitle').textContent = revising ? '正在根据反馈调整' : '正在优化提示词';
+    const timer = setInterval(() => {
+      $('elapsed').textContent = ((performance.now() - since) / 1000).toFixed(1);
+    }, 100);
+    job = {controller, timer, revising, since, label, destination, first:null};
+    renderSlot();
+    $('stop').focus({preventScroll:true});
+    revealSlot();
+    return job;
+  }
+  function stream(request, fragment) {
+    if (request !== job || typeof fragment !== 'string' || !fragment) return;
+    const field = $('streamText');
+    if (request.first === null) {
+      if (!fragment.trim()) { request.leading=(request.leading || '') + fragment; return; }
+      fragment=(request.leading || '') + fragment;
+      request.first = performance.now() - request.since;
+      $('busyFirst').textContent = '首字 ' + seconds(request.first) + ' · ';
+      $('busyFirst').hidden = false;
+      $('busyEngine').hidden = true;
+      $('busy').classList.add('streaming');
+      field.hidden = false;
+      field.replaceChildren(document.createTextNode(''));
+      field.scrollTop = 0;
+    }
+    const follow = field.scrollHeight - field.scrollTop - field.clientHeight < 24;
+    field.firstChild.appendData(fragment);
+    if (follow) field.scrollTop = field.scrollHeight;
+  }
+  function finish() {
+    clearInterval(job.timer);
+    $('busyEngine').hidden = false;
+    $('busy').classList.remove('streaming');
+    $('streamText').hidden = true;
+    $('streamText').textContent = '';
+    job = null;
+  }
+  function restore(revising, message, fallback) {
+    renderSlot();
+    if (revising) {
+      $('refineNotice').textContent = message;
+      feedback.focus({preventScroll:true});
+      $('nextRound').scrollIntoView({block:'nearest'});
+    } else {
+      notice(message, fallback);
+      original.focus({preventScroll:true});
+      $('noticeBox').scrollIntoView({block:'nearest'});
+    }
+  }
+  function stop() {
+    if (!job) return;
+    const {controller, revising} = job;
+    finish();
+    controller.abort();
+    restore(revising, revising ? '已取消，保留上轮结果和反馈。' : '已取消，原始需求已保留。', false);
+  }
+  async function generate(revising = false) {
+    if (job || pending || settingsBusy || $('optimize').disabled || revising !== (round > 0)) return;
+    engineChosen = true;
+    notice();
+    $('refineNotice').textContent = '';
+    if (engine.value === 'api' && !target()) {
+      if (!revising) openSettings();
+      else $('refineNotice').textContent = '请返回编辑并检查 API 设置。';
+      return;
+    }
+    let text;
+    try { text = checked(); }
+    catch (error) { notice(error.message); $('noticeBox').scrollIntoView({block:'nearest'}); return; }
+    const preference = direction.value === 'custom' ? custom.value : '';
+    if (engine.value === 'local') {
+      try { showResults(PromptLens.optimize(text, direction.value, preference), false); }
+      catch (error) { notice(error.message); }
+      return;
+    }
+    const args = {text, direction: direction.value, custom: preference, strength: strength.value};
+    if (engine.value === 'api') args.engine = 'api';
+    if (revising) {
+      if (!feedback.value.trim()) {
+        $('refineNotice').textContent = '请先写下想调整的地方。';
+        feedback.focus();
+        return;
+      }
+      args.previous = resultText.textContent;
+      args.feedback = feedback.value;
+    }
+    const request = start(revising);
+    try {
+      if (framed && origin === null) {
+        await Promise.race([handshake, new Promise(resolve => setTimeout(resolve, 4000))]);
+        if (job !== request) return;
+      }
+      if (!aiReady()) {
+        throw Error(framed ? '当前会话未连接 Codex 优化服务，请检查面板配置或使用「启动智能面板.cmd」。'
+          : '请运行「启动智能面板.cmd」连接 Codex，或在此页改用本地规则。');
+      }
+      const result = await globalThis.LensAI.run(args, {
+        signal:request.controller.signal, onDelta:fragment => stream(request, fragment)
+      });
+      // A cancelled response must not replace a later request or the user's edits.
+      if (job !== request) return;
+      showResults(result, request);
+    } catch (error) {
+      if (job !== request) return;
+      finish();
+      const message = error?.message || '本次优化未完成，请重试。';
+      restore(revising, revising ? message + ' 上轮结果和反馈已保留。' : message, true);
+    }
+  }
+  function select(key, content) {
+    kind = key;
+    $('selected').textContent = key === 'deep' ? '复制技能请求' : '采用定向版';
+    draft.value = content;
+    $('skipLabel').hidden = key === 'deep';
+    $('draftLabel').textContent = key === 'deep'
+      ? '请先安装技能。将下方请求放入 Codex，发送后查看模型生成的定向版。' : '可继续编辑。复制只包含下方文字。';
+    status.textContent = '';
+    updateTarget();
+    preview.showModal();
+  }
+  function updateTarget() {
+    const ready = directDraft();
+    const inserting = !!pending;
+    const button = $('adopt');
+    $('editResult').hidden = !ready;
+    $('resultActions').classList.toggle('direct',ready);
+    button.textContent = !ready ? '采用' : inserting ? '填入中…' : filled ? '已填入' : '填入对话框';
+    button.setAttribute('aria-busy', String(inserting));
+    button.setAttribute('aria-disabled', String(inserting || filled || button.disabled));
+    button.title = ready ? '将定向版加上「直接执行：」填入当前 Codex 草稿，不发送' : '采用并编辑定向版';
+    for (const id of ['editResult','backEdit','cancel','refine']) $(id).disabled = inserting || !!job;
+    $('openBtn').hidden = framed && !hostReady;
+    $('openBtn').disabled = !!pending && !localFill;
+    $('openBtn').setAttribute('aria-disabled',String(!!pending));
+    $('openBtn').textContent = ready ? '填入对话框' : '预填新会话';
+    $('destNote').textContent = localFill ? '在 Codex 右侧面板中填入当前输入框，已有文字会保留。请自行检查并发送。' : !framed ? '预填会通过桌面链接传递文字。长文本、敏感内容或当前会话请使用复制。'
+      : hostReady ? '仅新版客户端支持追加而不发送。旧版或版本不明时请复制。' : '当前宿主未声明草稿功能，请复制并自行粘贴。';
+  }
+  function deep() {
+    try {
+      const raw = checked();
+      const focus = direction.value === 'custom' ? custom.value.trim() : direction.selectedOptions[0].textContent;
+      select('deep', '$prompt-lens\n方向=' + focus + '\n强度=' + strength.selectedOptions[0].textContent + '\n' + raw);
+    } catch (error) { notice(error.message); $('noticeBox').scrollIntoView({block:'nearest'}); }
+  }
+  async function copyText(field, feedback) {
+    const text = field === draft ? field.value : field.textContent;
+    if (!text.trim()) { feedback.textContent = '文本为空。'; return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      if (!field.hidden) feedback.textContent = '已复制到剪贴板。';
+    } catch {
+      if (field.hidden) return;
+      field.focus();
+      if (field === draft) draft.select();
+      else window.getSelection().selectAllChildren(field);
+      feedback.textContent = '已选中文字，请按 Ctrl / ⌘ + C 复制。';
+    }
+  }
+  function post(message) {
+    parent.postMessage({ jsonrpc: '2.0', ...message }, origin && origin !== 'null' ? origin : '*');
+  }
+  function openDraft(event) {
+    if (!event.isTrusted || pending) return;
+    if (!draft.value.trim()) { status.textContent = '请先填写文字。'; return; }
+    const payload = (kind !== 'deep' && $('skip').checked ? '直接执行：\n' : '') + draft.value;
+    if (localFill) return fillLocal(payload, status);
+    if (!framed) {
+      let link;
+      try { link = 'codex://threads/new?prompt=' + encodeURIComponent(payload); }
+      catch { status.textContent = '无法编码，请复制文本。'; return; }
+      if (link.length > 1900) { status.textContent = '内容较长，请复制后粘贴到 Codex。'; return; }
+      status.textContent = '已请求打开桌面草稿。如无响应，请复制文本。';
+      window.location.href = link;
+      return;
+    }
+    if (!hostReady || pending) return;
+    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。「直接执行：」须位于整条消息开头才生效。旧客户端可能直接发送，版本不明请取消并复制。', () => append(payload));
+  }
+  function finishDraft(ticket, ok, message) {
+    if (pending !== ticket) return;
+    clearTimeout(ticket.timer);
+    pending = null;
+    if (ok && ticket.note === $('resultMessage')) filled = true;
+    ticket.note.textContent = message;
+    updateTarget();
+  }
+  async function fillLocal(text, note) {
+    if (pending || job) return;
+    const controller = new AbortController();
+    const ticket = {note, controller};
+    pending = ticket;
+    const action = note === status ? $('openBtn') : $('adopt');
+    action.focus({preventScroll:true});
+    note.textContent = '正在定位当前输入框…';
+    ticket.timer = setTimeout(() => controller.abort(), 9500);
+    updateTarget();
+    try {
+      await globalThis.LensAI.fill(text,controller.signal);
+      finishDraft(ticket,true,'已填入当前草稿，尚未发送。');
+    } catch (error) {
+      finishDraft(ticket,false,controller.signal.aborted ? '未收到回执，请检查当前草稿，避免重复填入。'
+        : error?.message || '未能填入，请复制后粘贴。');
+    }
+  }
+  function append(payload, note = status) {
+    if (!hostReady || pending || job) return;
+    const id = ++requestId, ticket = {id, note};
+    pending = ticket;
+    ticket.timer = setTimeout(() => finishDraft(ticket,false,'未收到回执，请先检查草稿，避免重复追加。'), 8000);
+    note.textContent = '正在填入当前草稿…';
+    updateTarget();
+    post({ id, method: 'ui/message', params: { role: 'user', content: [{ type: 'text', text: payload }],
+      _meta: { 'openai/message': { target: 'active', send: false } } } });
+  }
+  function insertResult(event) {
+    if (job || pending || !round || $('results').hidden || !resultText.textContent.trim()) return;
+    if (!directDraft()) return select('prompt', resultText.textContent);
+    if (filled || !event.isTrusted) return;
+    const text = '直接执行：\n' + resultText.textContent;
+    if (localFill) return fillLocal(text, $('resultMessage'));
+    append(text, $('resultMessage'));
+  }
+  if (framed) {
+    window.addEventListener('message', event => {
+      const msg = event.data;
+      if (event.source !== parent || (origin !== null && event.origin !== origin) ||
+          msg?.jsonrpc !== '2.0' || msg.method) return;
+      if (msg.id === 1 && msg.result && origin === null) {
+        origin = event.origin;
+        const caps = msg.result.hostCapabilities;
+        hostReady = draftHost(msg.result);
+        globalThis.LensAI?.connect?.(caps, origin);
+        post({ method: 'ui/notifications/initialized', params: {} });
+        initialized();
+        updateEngine();
+        if (caps?.serverTools) readSettings(true);
+        updateTarget();
+        return;
+      }
+      if (pending && pending.id !== undefined && msg.id === pending.id) {
+        const ok = !msg.error && !!msg.result && !msg.result.isError;
+        finishDraft(pending,ok,ok ? '已请求填入当前草稿，请检查后发送。' : '宿主未能追加，请复制文本。');
+      }
+    });
+    post({id:1, method:'ui/initialize', params:{
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.3.0'},
+      appCapabilities:{availableDisplayModes:['inline','fullscreen']}
+    }});
+  }
+  for (const el of [original, custom]) el.addEventListener('input', invalidate);
+  engine.onchange = () => {
+    engineChosen = true;
+    updateEngine();
+    invalidate();
+    if (engine.value === 'api' && !config) readSettings();
+  };
+  direction.onchange = () => { restoreAuto = false; invalidate(); if (direction.value === 'custom') custom.focus(); };
+  strength.onchange = invalidate;
+  $('sample').onclick = () => {
+    if (original.value && !examples.includes(original.value)) return confirmAction('替换为示例？', '示例将替换当前需求，并选择对应的方向。', showSample);
+    showSample();
+  };
+  function showSample() {
+    original.value = examples[sample];
+    direction.value = engine.value !== 'local' ? 'auto' : ['balanced','code','writing','faithful'][sample];
+    sample = (sample + 1) % examples.length;
+    invalidate(); original.focus();
+  }
+  $('clear').onclick = () => { original.value = ''; invalidate(); original.focus(); };
+  $('optimize').onclick = () => generate();
+  $('fallbackLocal').onclick = () => {
+    engine.value = 'local';
+    updateEngine();
+    generate();
+  };
+  $('stop').onclick = stop;
+  $('refine').onclick = () => generate(true);
+  feedback.oninput = () => { $('refineNotice').textContent = ''; };
+  $('deep').onclick = deep;
+  $('adopt').onclick = insertResult;
+  $('editResult').onclick = () => select('prompt', resultText.textContent);
+  $('cancel').onclick = $('backEdit').onclick = returnToEditor;
+  $('copyResult').onclick = () => copyText(resultText, $('resultMessage'));
+  $('copyBtn').onclick = () => copyText(draft, status);
+  $('openBtn').onclick = openDraft;
+  $('info').onclick = () => $('about').showModal();
+  for (const el of document.querySelectorAll('.close')) el.onclick = () => el.closest('dialog').close();
+  preview.onclose = () => { draft.value = ''; };
+  document.addEventListener('keydown', e => {
+    if (e.isComposing || document.querySelector('dialog[open]')) return;
+    if (job) {
+      if (e.key === 'Escape') stop();
+      return;
+    }
+    if (pending) return;
+    const shown = !$('results').hidden;
+    if (e.key === 'Escape' && shown) return returnToEditor();
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (!shown || e.target === feedback)) {
+      e.preventDefault(); generate(!!shown);
+    }
+  });
+  updateEngine();
+  invalidate();
+  if (localPanel) {
+    readSettings(true);
+    if (location.hash === '#api') openSettings();
+  }
+})();</script>
+</body>
+</html>

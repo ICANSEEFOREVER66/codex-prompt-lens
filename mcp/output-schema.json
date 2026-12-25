@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "prompt": { "type": "string", "description": "按指定方向优化的一份完整提示词，不能为空或包含多个版本" },
+    "direction": { "type": "string", "enum": ["balanced", "code", "writing", "faithful", "custom"] }
+  },
+  "required": ["prompt", "direction"],
+  "additionalProperties": false
+}

@@ -1,0 +1,14 @@
+node_modules/
+*.log
+*.skill
+*.zip
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.codex/
+.agents/
+custom-api.json
+coverage/
+playwright-report/
+test-results/

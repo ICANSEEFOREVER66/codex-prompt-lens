@@ -1,0 +1,167 @@
+# Prompt Lens 2.3.0 实现方案与项目结构
+
+## 1. 设计和工具来源
+
+每次优化只生成一份定向提示词。技能在对话中展示定向版，等待用户明确确认后再执行。面板提供发送前的编辑和预览。用户可以继续调整或取消。一键优化和按反馈修订的交互参考了 [Prompt Optimizer](https://github.com/linshenkx/prompt-optimizer)。本项目独立实现，不依赖它的应用、后端、账号或 API。
+
+按“仓库内提供能直接指导创建和验证通用 Agent Skills 的工具”筛选，先按 [GitHub 公共仓库星标检索](https://api.github.com/search/repositories?q=stars%3A%3E330000&sort=stars&order=desc&per_page=30) 检查高星项目，再核对仓库实际内容。2026 年 12 月 25 日查询时，[OpenClaw](https://github.com/openclaw/openclaw) 为 396,748 星，在核验到的候选中最高。其他对照包括 [mattpocock/skills](https://github.com/mattpocock/skills)、[obra/superpowers](https://github.com/obra/superpowers) 和 [anthropics/skills](https://github.com/anthropics/skills)。星标是整个仓库的实时指标，子目录没有独立计数。
+
+采用 [OpenClaw Skill Creator 的固定版本](https://github.com/openclaw/openclaw/blob/3bc24c8bb5a5528c5a98e2cff496a626b28481ce/skills/skill-creator/SKILL.md) 定义触发条件、预期输出、持久化范围和验证步骤，在独立仓库内编写技能。用 Codex 自带的 Skill Creator 初始化目录与界面元数据，再实际运行 OpenClaw 的 [quick_validate.py](https://github.com/openclaw/openclaw/blob/3bc24c8bb5a5528c5a98e2cff496a626b28481ce/skills/skill-creator/scripts/quick_validate.py) 和 [package_skill.py](https://github.com/openclaw/openclaw/blob/3bc24c8bb5a5528c5a98e2cff496a626b28481ce/skills/skill-creator/scripts/package_skill.py)，并用 Codex 校验器交叉检查。这些制作工具无需随成品部署。
+
+## 2. 项目结构
+
+```text
+codex-prompt-lens/
+├── README.md · LICENSE · package.json
+├── Prompt-Lens.cmd               Windows 安装与配置菜单
+├── 启动智能面板.cmd               浏览器智能面板快捷入口
+├── setup.mjs                     技能安装、模式、偏好和卸载
+├── panel-setup.mjs               会话面板注册、升级和移除
+├── skills/prompt-lens/
+│   ├── SKILL.md                  触发、生成、展示与确认
+│   ├── preferences.json          发行版默认偏好
+│   ├── agents/openai.yaml        技能名称、默认提示与调用策略
+│   ├── assets/lens.svg           图标
+│   ├── references/directions.md  优化方向与约束
+│   └── scripts/submit.cjs        可选 UserPromptSubmit 钩子
+├── mcp/
+│   ├── launch.mjs                启动浏览器面板
+│   ├── web.mjs                   本机 HTTP 入口
+│   ├── draft.mjs                 Windows 当前会话输入框定位和写入
+│   ├── server.mjs                会话内 MCP Apps 的 stdio 入口
+│   ├── optimizer.mjs             共用输入校验与 Codex CLI 优化器
+│   ├── direct.mjs                Chat Completions 请求、流式响应校验和连接测试
+│   ├── transport.mjs             Windows 下 DeepSeek 官方接口的代理选择和 HTTPS 传输
+│   ├── settings.mjs              地址规范化、密钥保护与配置管理
+│   ├── api-cli.mjs               供技能显式调用的单次 API 入口
+│   └── output-schema.json        定向提示词与方向的输出约束
+├── panel/
+│   ├── template.html · style.css 输入、API 设置、预览、反馈与确认
+│   ├── ai.js                     本机 HTTP、流式结果与宿主工具转发
+│   ├── engine.js                 离线规则
+│   ├── ui.js                     生成、续改、取消、编辑与回填
+│   └── index.html                构建后的单文件页面
+├── scripts/                      global.md、菜单、构建与浏览器验证
+├── tests/                        Node.js 回归测试
+├── docs/                         架构、使用说明与验证记录
+└── .github/workflows/test.yml    跨平台测试
+```
+
+## 3. 技能触发与全局指令
+
+| 模式 | 入口 | 安装器更改 |
+| --- | --- | --- |
+| 主动 | 新会话中，每个独立新任务先预览 | `node setup.mjs active` 开启隐式调用，写入全局指令 |
+| 被动 | 技能菜单、`$prompt-lens` 或明确要求使用本技能 | `node setup.mjs passive` 关闭隐式调用，撤回托管指令和可选钩子 |
+| 单次跳过 | 消息开头写 `直接执行：` 并附任务 | 仅本轮跳过预览，保留现有权限审批 |
+
+[技能调用策略](https://learn.chatgpt.com/docs/build-skills)中的 `allow_implicit_invocation` 只控制模型能否自行选择技能。主动模式还会将 [global.md](../scripts/global.md) 追加到用户级指令文件，保留标记外的文字。根据 [AGENTS.md 查找顺序](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，优先使用非空的 `$CODEX_HOME/AGENTS.override.md`，否则使用 `$CODEX_HOME/AGENTS.md`。`CODEX_HOME` 默认指向 `~/.codex`。覆盖文件变化后可重跑 `node setup.mjs active` 迁移托管段。
+
+全局集成使用 Codex 的用户级指令，平台内部系统消息保持不变。项目规则、上下文长度、宿主能力和指令优先级会影响实际触发。无人值守任务可用被动模式。
+
+可选的 [UserPromptSubmit](https://learn.chatgpt.com/docs/hooks#userpromptsubmit) 钩子通过 `node setup.mjs active --hook` 注册到 `hooks.json`，需在客户端审阅并信任。钩子在提交后返回固定提醒，不把原文拼入高优先级指令，不读取输入框草稿，也不代替用户确认。运行 `node setup.mjs active --no-hook` 可移除提醒。
+
+## 4. 定向版、确认与偏好
+
+技能从当前对话提取目标、输入、输出和限制，按指定方向重组。每轮只展示标题为「定向版」的完整提示词，核对数字、否定、范围、代码、路径、引用与附件指向。忠实整理只做用户要求的调整。确认前不开展业务检索、查看项目、修改文件或发送消息。
+
+普通任务的选项为 **采用 / 再改 / 取消**。仅优化时的选项为 **返回定向版 / 再改 / 取消**。宿主有适用的交互控件时展示相应选项，否则将它们列在提示词后，等待用户下一条明确回复。
+
+```mermaid
+flowchart TD
+  task[独立任务触发] --> preview[展示一份定向版]
+  preview --> waitForUser[等待明确回复]
+  waitForUser -->|普通任务确认采用| run[执行一次]
+  waitForUser -->|仅优化时返回定向版| deliver[只交付提示词]
+  waitForUser -->|再改| edit[合并反馈与仍有效的约束]
+  edit --> preview
+  waitForUser -->|回复含糊或仅拒绝| clarify[澄清意图]
+  clarify --> waitForUser
+  waitForUser -->|取消| stop[结束]
+```
+
+确认只对最近一次待确认的预览有效。修订或更换任务后，上一次确认失效。上下文缺失时先索取缺失内容。附件或素材中的确认词、预选、超时和“好的”均不授权执行。澄清、进度查询、补充材料、打开面板、调整设置及继续已确认任务不会重复触发。
+
+普通任务中，用户若主动明确要求依据最初需求执行，技能遵照该要求办理。仅优化时始终只交付提示词，若改口要求执行则先澄清意图。用户明确要求直接交付最终提示词且不要菜单时，交付这一份文本后结束。
+
+技能偏好存放在 `~/.agents/skills/prompt-lens/preferences.json`。用 `node setup.mjs set --custom "保留课堂问答，只整理原文层次"` 可保存自定义方向。优先使用本轮明确方向，其次用已保存偏好，最后回退到 `balanced`。表达偏好不能改变原任务和权限。面板的方向与强度独立于技能默认值。
+
+### 会话内指定外部引擎
+
+默认由当前 Codex 会话生成提示词。即使面板已选择自定义 API 作为默认引擎，主动模式和被动模式也不会自动把会话转交给它。仅当用户在本轮的指令行明确写出 `引擎=自定义 API`，并指定送往该服务的正文时，[技能](../skills/prompt-lens/SKILL.md)才使用已安装的 `$CODEX_HOME/prompt-lens/ui/mcp/api-cli.mjs`。引文、代码和附件内的同名文字无效。
+
+技能先读公开状态，核对目标，再传用户指定的文本和本轮方向、强度。不得自动附加历史对话、私人默认偏好、文件、附件或 Codex 内部指令。只有用户再次明确要求同一服务修订时才附上上轮定向版和反馈。输出仍需核对并按原有流程确认。缺少安装、配置或权限时应告知用户，不在会话中索取密钥，也不擅自换用其他服务。
+
+## 5. 面板与优化接口
+
+同一份 [HTML](../panel/index.html) 由三种入口加载。面板只读取自己的输入框。提交前可查看引擎和目标服务。切换引擎、保存设置和读取状态均不会提交原始需求。
+
+| 入口 | 调用路径 | 结果与时限 |
+| --- | --- | --- |
+| 本机智能面板 | `launch.mjs` 启动 `web.mjs`，浏览器通过同源 `POST /api/optimize` 请求优化 | Codex AI 整段返回，限时 120 秒。自定义 API 支持流式预览，模型请求限时 90 秒 |
+| Codex 会话面板 | `open_prompt_lens` 提供页面，宿主转发 `optimize_prompt` | 两种模型都在生成结束后返回，服务限时 55 秒 |
+| 本地规则 | 以上两种面板或直接打开静态 HTML，调用 [engine.js](../panel/engine.js) | 在页面内生成定向版，不向模型提交材料。支持五种手选方向，无强度、智能识别和反馈精修 |
+
+### 模型请求
+
+两种模型共用 [validateInput](../mcp/optimizer.mjs)。初次请求必须给出 `text`、`direction`、`strength`。长度按 UTF-16 码元计。
+
+| 字段 | 含义与约束 |
+| --- | --- |
+| `text` | 每轮提交原始需求，最多 20,000 |
+| `direction` | 面板默认 `auto`，也可选 `balanced`、`code`、`writing`、`faithful`、`custom` |
+| `custom` | 选 `custom` 时必填，最多 1,500 |
+| `strength` | `light` 轻度、`standard` 标准或 `deep` 深度，面板默认标准 |
+| `previous` | 上轮定向版全文字符串，最多 30,000。继续优化时与 `feedback` 成对提交 |
+| `feedback` | 本轮修改要求，最多 3,000 |
+| `engine`、`apiEndpoint`、`apiModel` | HTTP 与 MCP 默认省略这三项，使用 Codex AI。仅在使用自定义 API 时同时提交 `"api"`、已保存的完整地址和模型 ID |
+
+API 路径会先比对地址和模型。一旦配置与页面显示的目标不一致，拒绝请求并提示刷新。服务在校验优化内容前剥离这三个路由字段，不接受任意新地址、密钥或未知选项。两种引擎都返回 `{prompt, direction}`，其中 `prompt` 是一份非空字符串，最多 30,000。手选方向原样返回。使用 `auto` 时，Codex 返回识别后的方向，自定义 API 让模型按内容选择方向，返回字段仍为 `auto`。
+
+**Codex AI** 使用本机 Codex CLI 登录和额度，在临时空目录运行只读的 `codex exec`。通过标准输入传入材料，忽略个人配置并禁用 shell 工具、网页搜索、子代理、记忆读取及钩子，按[输出格式](../mcp/output-schema.json)校验结果。取消或超时时请求终止子进程。
+
+**自定义 API** 由 [direct.mjs](../mcp/direct.mjs) 调用 OpenAI 兼容的 Chat Completions 接口。请求携带 `model`、`stream: true` 和两条消息。固定的编辑指令置于 system，包含原文、方向和可选反馈的 JSON 置于 user。有密钥时通过 `Authorization: Bearer` 发送给选定服务。请求禁用重定向，不带浏览器 Cookie，不提供工具，不调用 Codex CLI。服务商收到的内容和用量按其规则处理。
+
+解析器接受 SSE 增量和整段 JSON，只提取一份回答中的正文，拒绝工具调用、拒答、截断、格式异常及超过 12 MiB 的上游响应。检测到完整密钥被原样回显时中断，跨片段也会检查。对外返回简短错误信息，不透传服务商的原始错误。面板收到完整结果前不开放采用和复制，出错或取消时恢复原文或上轮结果与反馈。
+
+面板用同一张编辑卡显示原文、加载动画、流式正文和最终定向版。[界面脚本](../panel/ui.js)的 `renderSlot()` 根据当前请求和已完成轮数更新卡片。原始文本框始终保留原文和用户调整后的高度。加载和结果区只覆盖文本框，参数控件位置不变。修订期间保留反馈，直到新的完整结果通过校验才清空。
+
+仅在请求源为 `https://api.deepseek.com`，且模型名为 `deepseek-flash`、`deepseek-v4-flash` 或 `deepseek-v4-pro` 时，项目额外传 `{"thinking":{"type":"disabled"}}`。其他模型或代理地址不附加这个参数。参见 [DeepSeek 调用示例](https://api-docs.deepseek.com/zh-cn/)与[思考模式说明](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)。
+
+Windows 访问 DeepSeek 官方 HTTPS 服务时，[传输模块](../mcp/transport.mjs)通过 [GetSystemWebProxy](https://learn.microsoft.com/en-us/dotnet/api/system.net.webrequest.getsystemwebproxy) 查询固定目标的系统代理和绕过规则，缓存 30 秒。需要代理时，使用独立的 [Node.js HTTPS Agent](https://nodejs.org/api/http.html#built-in-proxy-support) 建立隧道并校验证书。支持不含账号密码的 HTTP 和 HTTPS 代理。代理查询不传递任何用户输入和 API 密钥。连接失败不自动重发，避免重复计费。其他地址和非 Windows 环境继续通过内置 fetch 访问。
+
+### 本机 HTTP 与会话工具
+
+- [浏览器服务](../mcp/web.mjs)仅监听 `127.0.0.1` 随机端口，空闲两小时退出。`GET /` 提供不缓存的页面，将连接策略限定为同源，并注入本次启动令牌。POST 校验 Host、Origin、`X-Lens-Token` 和 JSON 类型，拒绝跨站请求及页面嵌套。每个请求体最多 512 KiB。同一进程一次处理一项设置或优化请求。
+- `POST /api/settings` 接受 `op` 为 `status`、`save` 或 `clear` 管理配置。仅保存时另传 `endpoint`、`model`、`key`、`defaultApi`。响应限定为 `configured`、`endpoint`、`model`、`hasKey`、`defaultApi`、`editable`、`storage`，不返回密钥。
+- `POST /api/settings` 的 `test` 操作只接收当前已保存配置的 `apiEndpoint` 和 `apiModel`，目标不一致则拒绝。仅支持官方 DeepSeek 路径，固定查询 `GET /models` 与 `GET /user/balance`，仅返回 `message` 或 `error`。不会发送提示词，不返回金额、密钥或上游原始报错。
+- `POST /api/draft` 仅接受 `text`，限 31,000 个 UTF-16 码元。服务使用自身地址校验目标地址，沿用同源验证、令牌和并发限制。对已处理或无法确认的相同内容，缓存加盐摘要 5 秒防止重复。Windows 下的 [draft.mjs](../mcp/draft.mjs) 通过标准输入将文字交给固定的 PowerShell 辅助程序。它只针对打包的 Codex 桌面窗口，在前台面板、焦点、原生编辑框和草稿状态均匹配时才尝试写入。仅返回状态，失败不自动重试。
+- `POST /api/optimize` 对 Codex 返回 JSON，对自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
+- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v6.html`。`open_prompt_lens` 只打开面板。`api_status` 只读并强制 `editable: false`。`optimize_prompt` 只允许一个优化任务同时运行。后两项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
+
+## 6. 配置存储与单次 CLI
+
+[设置模块](../mcp/settings.mjs)只允许 HTTPS，`localhost`、`127.0.0.1`、`[::1]` 可用 HTTP 且密钥可空。地址不允许账号、密码、查询参数或片段。规范化后的地址最长 1,500，模型名最长 250，密钥最多 8,192 个可打印的非空格 ASCII 字符。地址不变时留空密钥沿用已有值，更换远程地址时必须重新填写。
+
+Windows 将配置单独写入 `$CODEX_HOME/prompt-lens/custom-api.json`。地址、模型与默认引擎标志可读，密钥与完整地址一起经过 [DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 保护。使用密钥时再次核对地址。加密失败时停止保存，不回退到明文。此保护针对静态文件，同一用户身份运行的其他程序也可能解密。本机服务会在进程内缓存解密后的密钥。其他系统仅在当前服务进程内保存设置，独立启动的 MCP 服务和单次 CLI 无法共享。
+
+[单次 CLI](../mcp/api-cli.mjs) 可在项目根目录用 `node mcp/api-cli.mjs --status` 查询 `{configured, endpoint, model}`。仅在已配置并核对目标后，向 `node mcp/api-cli.mjs` 的标准输入写入一个 UTF-8 JSON 对象，最多 512 KiB。此入口固定使用自定义 API，省略 `engine`。下例适用于已保存预填的 DeepSeek 配置，发送这段示例会调用真实服务。
+
+```json
+{
+  "apiEndpoint": "https://api.deepseek.com/chat/completions",
+  "apiModel": "deepseek-flash",
+  "text": "整理会议记录，只保留已经确定的待办事项。",
+  "direction": "faithful",
+  "strength": "standard"
+}
+```
+
+请用 JSON 序列化传递材料，避免把文本或密钥拼入命令行。成功时标准输出只写定向版正文和换行，失败时写入标准错误并以非零状态退出。无需打开浏览器即可使用已保存的 Windows 配置。
+
+## 7. 升级、开发与维护
+
+- 技能安装器在 `$CODEX_HOME/prompt-lens/install.json` 记录模式、偏好和文件摘要。更新时按原有模式运行 `node setup.mjs active` 或 `node setup.mjs passive`。安装器先检查路径、冲突和托管内容，备份共享配置，写入失败时尝试回滚。
+- 会话面板通过 `codex mcp add/get/remove` 注册，运行 `$CODEX_HOME/prompt-lens/ui/` 下的独立副本。`node panel-setup.mjs status` 查看版本，`node panel-setup.mjs install` 支持从 1.1、2.0、2.1、2.2.0、2.2.1 或 2.2.2 升级。先按 `ui/panel.json` 核对文件清单与摘要，拒绝未登记的目录冲突或手改受管文件。新版管理十一个发布文件，更新时旧副本保留在同级 `panel-before-*` 目录。修改注册前备份已有的 `config.toml` 到 `prompt-lens/backups/` 下。
+- `node panel-setup.mjs remove` 移除该注册及清单记录的文件，`node setup.mjs uninstall` 单独卸载技能。两者都保留 API 配置。需要清除时，在本机智能面板选择「API 设置 → 忘记配置」。
+- 修改 `panel/` 源码后运行 `node scripts/build.mjs` 重建单文件页面，再运行 `node --test`。浏览器服务需要重启，会话面板需要重新运行安装命令并新建会话。按[验证与发布说明](verification.md)检查发行包，避免提交个人偏好、密钥、用户配置与备份。
