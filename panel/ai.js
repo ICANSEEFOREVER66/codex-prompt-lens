@@ -127,6 +127,13 @@
     const reply = await localService({text}, signal, undefined, '/api/draft');
     if (reply?.ok !== true) throw Error('请检查当前草稿，避免重复填入。');
   }
-  globalThis.LensAI = Object.freeze({connect,available,run,canTest,test,canFill,fill,
+  async function globalPrompt(op, prompt) {
+    if (!token) throw Error('请在本机智能面板中编辑全局提示词。');
+    const data = await localService({op,prompt}, undefined, undefined, '/api/prompt');
+    if (typeof data?.prompt !== 'string' || typeof data.defaultPrompt !== 'string' ||
+        typeof data.customized !== 'boolean') throw Error('全局提示词读取失败，请重新启动智能面板。');
+    return data;
+  }
+  globalThis.LensAI = Object.freeze({globalPrompt,connect,available,run,canTest,test,canFill,fill,
     settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
 })();

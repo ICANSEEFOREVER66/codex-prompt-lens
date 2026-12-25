@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { optimize } from './optimizer.mjs';
+import { optimize, globalPromptStore } from './optimizer.mjs';
 import { settings } from './settings.mjs';
 import { directOptimize, testConnection } from './direct.mjs';
 import { windowsDraftWriter } from './draft.mjs';
@@ -46,6 +46,7 @@ function reply(res, status, body) {
 
 export async function startServer({
   port = 0, idleMs = 7200000, runner = optimize, store = settings, apiRunner = directOptimize,
+  promptStore = globalPromptStore,
   connectionTester = testConnection, draftWriter = process.platform === 'win32' ? windowsDraftWriter : null
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535 ||
@@ -99,7 +100,7 @@ export async function startServer({
       return reply(res, 200, html);
     }
     const isDraft = req.url === '/api/draft';
-    if (!isDraft && !['/api/optimize','/api/settings'].includes(req.url)) return reject(404, '此地址不可用。');
+    if (!isDraft && !['/api/optimize','/api/settings','/api/prompt'].includes(req.url)) return reject(404, '此地址不可用。');
     if (req.method !== 'POST') return reject(405, '仅允许 POST。');
     const candidate = Buffer.from(single(req, 'x-lens-token') ?? '', 'latin1');
     if (origin !== address.origin || candidate.length !== token.length ||
@@ -174,6 +175,15 @@ export async function startServer({
           default: return reject(502, draftFailure);
         }
       }
+      if (req.url === '/api/prompt') {
+        const { op, ...fields } = args;
+        const names = Object.keys(fields);
+        if (op === 'save' && names.length === 1 && names[0] === 'prompt')
+          return reply(res, 200, promptStore.save(fields.prompt));
+        if (!names.length && op === 'status') return reply(res, 200, promptStore.status());
+        if (!names.length && op === 'reset') return reply(res, 200, promptStore.reset());
+        return reject(400, '全局提示词参数无效。');
+      }
       if (req.url === '/api/settings') {
         const { op, ...value }=args;
         if (op==='test') {
@@ -200,7 +210,7 @@ export async function startServer({
         if (signal.aborted) return;
         if (config.endpoint!==apiEndpoint || config.model!==apiModel)
           return reject(409,'API 设置已变更，请刷新面板后重试。');
-        const data=await apiRunner(input,{config,signal,onDelta:segment=>{
+        const data=await apiRunner(input,{config,signal,promptStore,onDelta:segment=>{
           if (!signal.aborted) frame({type:'delta',text:segment});
         }});
         if (!signal.aborted) {
@@ -211,7 +221,7 @@ export async function startServer({
       }
       if ('engine' in args || 'apiEndpoint' in args || 'apiModel' in args)
         return reject(400,'请检查优化引擎。');
-      const data = await runner(args, { signal });
+      const data = await runner(args, { signal, promptStore });
       if (signal.aborted) return;
       if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== 2 ||
           ![data.prompt, data.direction].every(value => typeof value === 'string' && value.trim())) {
@@ -223,7 +233,7 @@ export async function startServer({
       if (isDraft) return reject(502, draftFailure);
       const detail=typeof error?.publicMessage === 'string' ? error.publicMessage : '优化未完成，请稍后重试。';
       if (streaming) { frame({type:'error',error:detail});res.end(); }
-      else reject(502,detail);
+      else reject(req.url === '/api/prompt' && error?.status === 400 ? 400 : 502,detail);
     } finally {
       active = undefined;
       resetIdle();

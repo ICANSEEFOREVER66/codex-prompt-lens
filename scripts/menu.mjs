@@ -18,10 +18,11 @@ try {
   3  设置默认优化方向         4  检查技能状态
   5  注册会话面板             6  移除会话面板
   7  卸载技能                 8  启动智能面板
-  0  退出
+  9  编辑全局提示词           0  退出
 `);
     const option = (await reader.question('请选择数字并按回车 > ')).trim();
     if (option === '0' || !option) break;
+    if (option === '9') { reader.close(); call('mcp/launch.mjs', '--prompt'); break; }
     if (option === '1') skill('active');
     else if (option === '2') skill('passive');
     else if (option === '3') {

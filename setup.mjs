@@ -79,7 +79,7 @@ function commit(changes, backup) {
 }
 
 function help() {
-  console.log(`Prompt Lens 2.3.0  ·  Node.js 18.18+
+  console.log(`Prompt Lens 2.4.0  ·  Node.js 18.18+
   node setup.mjs install [--mode active|passive] [--hook]
   node setup.mjs active [--hook | --no-hook]
   node setup.mjs passive

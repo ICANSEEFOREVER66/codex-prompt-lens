@@ -7,6 +7,7 @@ const host = 'https://api.deepseek.com';
 const endpoint = host + '/chat/completions';
 const config = { endpoint, model: 'deepseek-flash', key: 'test-only' };
 const draft = { text: '整理原话', direction: 'auto', strength: 'light', custom: '' };
+const promptStore = {status: () => ({prompt:'测试规则'})};
 const proxy = 'http://127.0.0.1:8123';
 const fail = async () => { throw Error('unexpected route'); };
 const transport = opts => createTransport({
@@ -33,7 +34,7 @@ test('Windows DeepSeek checks and stream share one route lookup, without sending
     }
   });
   assert.match((await testConnection({ config, fetchImpl })).message, /余额可用/);
-  assert.equal((await directOptimize(draft,{config,fetchImpl})).prompt, '整理原话。');
+  assert.equal((await directOptimize(draft,{config,fetchImpl,promptStore})).prompt, '整理原话。');
   assert.equal(count, 1);
   assert.deepEqual(calls, [['GET',host+'/models'],['GET',host+'/user/balance'],['POST',endpoint]]);
 });
@@ -55,7 +56,7 @@ test('unsupported runtimes and unusable proxy settings fail safely before forwar
     await assert.rejects(testConnection({config,fetchImpl}), e => /系统代理/.test(e.publicMessage) && !e.message.includes(value));
   }
   for(const version of ['18.19.0','20.20.0','22.20.0','23.0.0','24.4.1']) {
-    await assert.rejects(directOptimize(draft,{config,fetchImpl:transport({ version })}),/Node\.js/);
+    await assert.rejects(directOptimize(draft,{config,promptStore,fetchImpl:transport({ version })}),/Node\.js/);
   }
 });
 
@@ -66,7 +67,7 @@ test('a failed tunnel does not replay a generation and refreshes the route on th
     tunnel:async()=>{ tunnels++; throw Object.assign(Error('hidden'),{code:'ECONNREFUSED'}); },
     direct:async()=>{direct++; return 'direct';}
   });
-  await assert.rejects(directOptimize(draft,{config,fetchImpl}),/连接被拒绝/);
+  await assert.rejects(directOptimize(draft,{config,fetchImpl,promptStore}),/连接被拒绝/);
   assert.deepEqual([tunnels,lookups,direct],[1,1,0]);
   assert.equal(await fetchImpl(endpoint,{}),'direct');
   assert.deepEqual([tunnels,lookups,direct],[1,2,1]);

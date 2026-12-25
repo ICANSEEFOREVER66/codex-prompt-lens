@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { normalizeEndpoint, createSettings } from '../mcp/settings.mjs';
+import { createPromptStore } from '../mcp/optimizer.mjs';
 
 const address='https://api.deepseek.com';
 const input={endpoint:address,model:'deepseek-flash',key:randomUUID(),defaultApi:true};
@@ -82,8 +83,10 @@ test('Windows protects a throwaway secret and restores it from a fresh instance'
   await store.clear();
 });
 
-test('explicit skill API command checks the saved endpoint and posts only the requested draft',{skip:process.platform!=='win32'},async t=>{
+test('explicit skill API command checks the saved endpoint and sends the draft with its global preference',{skip:process.platform!=='win32'},async t=>{
   const {home}=fixture(t);
+  const globalPrompt = '保留原话。';
+  createPromptStore({home}).save(globalPrompt);
   const store=createSettings({home});
   const reqs=[];
   const server=createServer(async (req,res)=>{
@@ -109,5 +112,5 @@ test('explicit skill API command checks the saved endpoint and posts only the re
   assert.equal((await run(endpoint+'/wrong')).code,1);
   assert.deepEqual(await run(endpoint),{code:0,text:'按顺序归纳结论。'});
   assert.equal(reqs.length,1);
-  assert.deepEqual(JSON.parse(reqs[0].messages[1].content),{text:'归纳结论',direction:'balanced',strength:'light'});
+  assert.deepEqual(JSON.parse(reqs[0].messages[1].content),{text:'归纳结论',direction:'balanced',strength:'light',globalPrompt});
 });

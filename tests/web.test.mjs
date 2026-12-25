@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve, dirname, basename } from 'node:path';
+import { tmpdir } from 'node:os';
 import { startServer } from '../mcp/web.mjs';
 import { createSettings } from '../mcp/settings.mjs';
+import { createPromptStore, defaultPrompt } from '../mcp/optimizer.mjs';
 
 const draft = {
   text: '请帮我整理 private-draft-518', direction: 'auto', strength: 'standard', custom: '',
@@ -32,9 +36,9 @@ function send(url, { method = 'GET', path = '/', body, headers = {}, signal } = 
   });
 }
 
-async function fixture(t, runner = async () => output, idleMs, apiRunner, connectionTester, draftWriter = null) {
+async function fixture(t, runner = async () => output, idleMs, apiRunner, connectionTester, draftWriter = null, promptStore) {
   // Never fall through to the native writer, including on Windows.
-  const app = await startServer({ runner, idleMs, apiRunner, connectionTester, draftWriter,
+  const app = await startServer({ runner, idleMs, apiRunner, connectionTester, draftWriter, promptStore,
     store:createSettings({persistent:false}) });
   t.after(app.close);
   const page = await send(app.url);
@@ -319,6 +323,87 @@ test('explicit server shutdown cancels an in-flight job', { timeout: 5000 }, asy
   await app.close();
   assert.equal(signal.aborted, true);
   await disconnected;
+});
+
+function promptFixture(t) {
+  const parent = resolve(tmpdir());
+  const home = mkdtempSync(join(parent, 'lens-prompt-test-'));
+  t.after(() => {
+    assert.equal(dirname(home), parent);
+    assert.match(basename(home), /^lens-prompt-test-.{6}$/);
+    rmSync(home, {recursive:true, force:true});
+  });
+  const dir = join(home, 'prompt-lens');
+  return {home, dir, file:join(dir, 'global-prompt.txt'), store:createPromptStore({home})};
+}
+
+test('global prompt API protects reads, validates writes, shares preferences across panels and restores defaults', async t => {
+  const {home,dir,file,store} = promptFixture(t);
+  const received = [];
+  const runner = async (input, {promptStore}) => {
+    received.push(promptStore.status().prompt);
+    return output;
+  };
+  const app = await fixture(t, runner, undefined, runner, undefined, null, store);
+  const path = '/api/prompt';
+  const post = (body, headers) => app.post({path, body:JSON.stringify(body),headers});
+  const status = {op:'status'};
+  const reset = {op:'reset'};
+  const save = {op:'save',prompt:'保持自然语气。\nprivate-draft-518'};
+  const initial = {prompt:defaultPrompt, defaultPrompt, customized:false};
+  const custom = {prompt:save.prompt, defaultPrompt, customized:true};
+  for (const action of [status, save, reset]) {
+    for (const headers of [{origin:null}, {origin:'https://example.invalid'}, {'sec-fetch-site':'cross-site'},
+      {'x-lens-token':'private-token'}, {'x-lens-token':null}, {'sec-fetch-dest':'iframe'}])
+      checkError(await post(action,headers),403);
+  }
+  checkError(await app.post({method:'GET',path}),405);
+  checkError(await post(save,{'content-type':'text/plain'}),415);
+  checkError(await app.post({path:path+'?op=status'}),404);
+  assert.deepEqual(JSON.parse((await post(status)).text),initial);
+  assert.equal(existsSync(dir),false);
+  assert.deepEqual(JSON.parse((await post(save)).text),custom);
+  assert.equal(readFileSync(file, 'utf8'),save.prompt);
+  assert.deepEqual(readdirSync(dir),['global-prompt.txt']);
+  assert.deepEqual(createPromptStore({home}).status(),custom);
+  for (const body of [{op:'unknown'}, {...status,prompt:'hidden'}, {...reset,home:'bad'},
+    {...save,file:'unexpected'}, {op:'save'}, ...[false, null, '', ' \t', '\udfff', 'a\0b', '🍎'.repeat(2001)]
+      .map(prompt=>({op:'save',prompt}))]) checkError(await post(body),400);
+  assert.deepEqual(JSON.parse((await post(status)).text),custom);
+  assert.equal((await send(app.url)).text.includes(save.prompt.split('\n')[1]),false);
+  assert.deepEqual(received,[]);
+  assert.equal((await app.post()).status,200);
+  const limit = '🍎'.repeat(2000);
+  createPromptStore({home}).save(limit);
+  assert.equal(JSON.parse((await post(status)).text).prompt,limit);
+  const target = {endpoint:'http://localhost:31000',model:'mock',defaultApi:false};
+  const api = await app.post({path:'/api/settings',body:JSON.stringify({op:'save',...target})});
+  const cfg = JSON.parse(api.text);
+  const apiDraft = {...draft,engine:'api',apiEndpoint:cfg.endpoint,apiModel:cfg.model};
+  assert.equal((await app.post({body:JSON.stringify(apiDraft)})).status,200);
+  assert.deepEqual(received,[save.prompt,limit]);
+  assert.deepEqual(JSON.parse((await post(reset)).text),initial);
+  assert.equal(existsSync(file),false);
+  assert.deepEqual(JSON.parse((await post(status)).text),initial);
+  assert.equal((await app.post()).status,200);
+  assert.deepEqual(received,[save.prompt,limit,defaultPrompt]);
+});
+
+test('global prompt files reject invalid UTF-8, unsafe links and oversized input without leaking content', t => {
+  const {home,dir,file,store} = promptFixture(t);
+  mkdirSync(dir);
+  for (const data of [Buffer.from([0xff]),'private-token\0','x'.repeat(20000)]) {
+    writeFileSync(file,data);
+    assert.throws(store.status, err => err.publicMessage && !err.publicMessage.includes('private-token'));
+    store.reset();
+  }
+  const other = join(home,'unrelated.txt');
+  writeFileSync(other,'private-token');
+  linkSync(other,file);
+  for (const action of [store.status, () => store.save('replace'), store.reset])
+    assert.throws(action,/global-prompt\.txt/);
+  assert.equal(readFileSync(other,'utf8'),'private-token');
+  assert.deepEqual(readdirSync(dir),['global-prompt.txt']);
 });
 
 test('API settings require same origin and token. A stale destination never reaches a provider',async t=>{

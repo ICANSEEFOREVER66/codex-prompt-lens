@@ -1,6 +1,6 @@
 interface:
-  display_name: "提示词优化 · Prompt Lens"
-  short_description: "只展示一份按需求优化的定向提示词，等你选择采用、再改或取消"
+  display_name: "让你的 Codex 也拥有内置的优化提示词 Skill"
+  short_description: "按你的全局提示词优化需求，预览一份定向版，再由你选择采用、再改或取消"
   default_prompt: "用 $prompt-lens 优化以下需求，只展示一份定向提示词，等我确认后再执行。"
   icon_small: "./assets/lens.svg"
   icon_large: "./assets/lens.svg"

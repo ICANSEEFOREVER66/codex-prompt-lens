@@ -15,10 +15,10 @@
   const resultText = $('prompt');
   let job = null, round = 0, restoreAuto = false;
   let hostReady = false, origin = null, pending = null, requestId = 1;
-  let kind = '', sample = 0;
+  let sample = 0;
   const localFill = localPanel && globalThis.LensAI?.canFill === true;
   const directDraft = () => hostReady || localFill;
-  let filled = false;
+  let lastInserted = null;
   function draftHost(result) {
     const info = result.hostInfo, caps = result.hostCapabilities;
     const group = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -62,6 +62,8 @@
       : '未连接 Codex，可切换到本地规则。';
     $('controls').classList.toggle('local', local);
     $('strengthField').hidden = local;
+    $('stepEngine').textContent = local ? '选择方向，在本页处理'
+      : !framed && !localPanel ? '离线使用请选择「本地规则」' : '选好引擎和方向，再点优化';
     direction.options[0].hidden = direction.options[0].disabled = local;
     if (local && direction.value === 'auto') {
       restoreAuto = true;
@@ -242,9 +244,15 @@
   // One editor stays mounted. The original textarea keeps the slot's size,
   // including the user's manual resize, while the preview occupies its bounds.
   const slot = document.querySelector('.textSlot');
+  const steps = [...$('steps').children];
   function renderSlot() {
     const busy = !!job, previewing = round > 0, editing = !busy && !previewing;
     const result = previewing && !busy;
+    const current = result ? 2 : (busy || original.value.trim() ? 1 : 0);
+    steps.forEach((step, index) => {
+      if (current === index) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+    });
     slot.classList.toggle('covered', !editing);
     slot.setAttribute('aria-busy', String(busy));
     $('editHead').hidden = !editing;
@@ -256,11 +264,11 @@
     $('editorFoot').hidden = $('hint').hidden = previewing;
     $('deep').hidden = !editing;
     $('resultFoot').hidden = !previewing;
-    $('adopt').disabled = $('copyResult').disabled = !result;
-    $('refine').disabled = feedback.disabled = $('cancel').disabled = busy;
+    feedback.disabled = busy;
     updateTarget();
+    $('promptSettings').disabled = busy || !!pending;
     for (const el of [original, custom, engine, direction, strength, $('apiSettings'), $('apiShortcut')]) {
-      el.disabled = !editing;
+      if (el) el.disabled = !editing;
     }
   }
   function revealSlot() {
@@ -275,8 +283,8 @@
     notice();
     feedback.value = $('refineNotice').textContent = '';
     round = 0;
-    filled = false;
-    resultText.textContent = '';
+    lastInserted = null;
+    resultText.value = '';
     renderSlot();
   }
   function returnToEditor() {
@@ -297,10 +305,10 @@
     const matched = Array.from(direction.options).find(o => o.value === result.direction);
     const focus = matched?.textContent ?? direction.selectedOptions[0].textContent;
     round++;
-    filled = false;
-    resultText.textContent = result.prompt;
-    $('versionInfo').textContent = count(result.prompt);
-    $('resultMessage').textContent = '仅预览，未执行任务';
+    lastInserted = null;
+    resultText.value = result.prompt;
+    resultText.setSelectionRange(0, 0);
+    $('resultMessage').textContent = resultHint();
     $('roundInfo').textContent = request
       ? request.label + ' · 第 ' + round + ' 轮 · ' + focus + ' · ' + strength.selectedOptions[0].textContent
       : '本地规则 · ' + focus;
@@ -385,13 +393,14 @@
     restore(revising, revising ? '已取消，保留上轮结果和反馈。' : '已取消，原始需求已保留。', false);
   }
   async function generate(revising = false) {
-    if (job || pending || settingsBusy || $('optimize').disabled || revising !== (round > 0)) return;
+    if (job || pending || settingsBusy || $('optimize').disabled || revising !== (round > 0) ||
+        (revising && $('refine').disabled)) return;
     engineChosen = true;
     notice();
     $('refineNotice').textContent = '';
     if (engine.value === 'api' && !target()) {
       if (!revising) openSettings();
-      else $('refineNotice').textContent = '请返回编辑并检查 API 设置。';
+      else $('refineNotice').textContent = '请先复制结果，再取消本轮优化并检查 API 设置。';
       return;
     }
     let text;
@@ -411,7 +420,7 @@
         feedback.focus();
         return;
       }
-      args.previous = resultText.textContent;
+      args.previous = resultText.value;
       args.feedback = feedback.value;
     }
     const request = start(revising);
@@ -437,31 +446,47 @@
       restore(revising, revising ? message + ' 上轮结果和反馈已保留。' : message, true);
     }
   }
-  function select(key, content) {
-    kind = key;
-    $('selected').textContent = key === 'deep' ? '复制技能请求' : '采用定向版';
-    draft.value = content;
-    $('skipLabel').hidden = key === 'deep';
-    $('draftLabel').textContent = key === 'deep'
-      ? '请先安装技能。将下方请求放入 Codex，发送后查看模型生成的定向版。' : '可继续编辑。复制只包含下方文字。';
-    status.textContent = '';
-    updateTarget();
-    preview.showModal();
+  const maxResult = 30000; // Same limit as the optimizer's previous-prompt field.
+  function payload() {
+    const value = resultText.value;
+    return $('skip').checked && !value.startsWith('直接执行：') ? '直接执行：\n' + value : value;
+  }
+  function resultHint() {
+    if (!resultText.value.trim()) return '请填写定向版。';
+    if (resultText.value.length > maxResult) return '内容超过 30000 字符，可复制全文或精简后再使用。';
+    if (framed && !hostReady) return '当前客户端不支持回填，请直接修改后复制。';
+    if (!directDraft()) return '可直接修改。预填新会话会通过桌面链接传递文字，敏感内容请复制。';
+    if (lastInserted === payload()) return '已填入，请检查草稿后手动发送。';
+    return lastInserted ? '已修改。再次填入将追加到现有草稿。' : '可直接修改，尚未发送。';
   }
   function updateTarget() {
     const ready = directDraft();
+    const unavailable = framed && !ready;
     const inserting = !!pending;
+    const shown = round > 0 && !job;
+    const empty = !shown || !resultText.value.trim();
+    const invalid = empty || resultText.value.length > maxResult;
+    const filled = shown && lastInserted !== null && lastInserted === payload();
     const button = $('adopt');
-    $('editResult').hidden = !ready;
-    $('resultActions').classList.toggle('direct',ready);
-    button.textContent = !ready ? '采用' : inserting ? '填入中…' : filled ? '已填入' : '填入对话框';
+    const resultStep = ready ? '直接修改，复制或填入对话框' : '直接修改结果，再复制使用';
+    if ($('stepResult').textContent !== resultStep) $('stepResult').textContent = resultStep;
+    $('versionInfo').textContent = count(resultText.value);
+    $('skipLabel').hidden = !shown || unavailable;
+    $('skip').disabled = inserting;
+    resultText.readOnly = inserting || !shown;
+    $('copyResult').disabled = empty || inserting;
+    $('cancel').disabled = inserting || !!job;
+    $('refine').disabled = inserting || invalid;
+    // The Windows focus check requires an enabled button during insertion.
+    button.disabled = invalid || unavailable || filled;
+    button.textContent = inserting && shown ? '填入中…' : filled ? '已填入' : ready || framed ? '填入对话框' : '预填新会话';
     button.setAttribute('aria-busy', String(inserting));
-    button.setAttribute('aria-disabled', String(inserting || filled || button.disabled));
-    button.title = ready ? '将定向版加上「直接执行：」填入当前 Codex 草稿，不发送' : '采用并编辑定向版';
-    for (const id of ['editResult','backEdit','cancel','refine']) $(id).disabled = inserting || !!job;
-    $('openBtn').hidden = framed && !hostReady;
-    $('openBtn').disabled = !!pending && !localFill;
-    $('openBtn').setAttribute('aria-disabled',String(!!pending));
+    button.setAttribute('aria-disabled', String(inserting || button.disabled));
+    button.title = unavailable ? '当前客户端不支持回填，请复制文字'
+      : ready ? '填入当前 Codex 草稿，不发送' : '通过桌面链接预填新的 Codex 会话，不发送';
+    $('openBtn').hidden = unavailable;
+    $('openBtn').disabled = inserting && !localFill;
+    $('openBtn').setAttribute('aria-disabled',String(inserting));
     $('openBtn').textContent = ready ? '填入对话框' : '预填新会话';
     $('destNote').textContent = localFill ? '在 Codex 右侧面板中填入当前输入框，已有文字会保留。请自行检查并发送。' : !framed ? '预填会通过桌面链接传递文字。长文本、敏感内容或当前会话请使用复制。'
       : hostReady ? '仅新版客户端支持追加而不发送。旧版或版本不明时请复制。' : '当前宿主未声明草稿功能，请复制并自行粘贴。';
@@ -470,48 +495,50 @@
     try {
       const raw = checked();
       const focus = direction.value === 'custom' ? custom.value.trim() : direction.selectedOptions[0].textContent;
-      select('deep', '$prompt-lens\n方向=' + focus + '\n强度=' + strength.selectedOptions[0].textContent + '\n' + raw);
+      draft.value = '$prompt-lens\n方向=' + focus + '\n强度=' + strength.selectedOptions[0].textContent + '\n' + raw;
+      status.textContent = '';
+      updateTarget();
+      preview.showModal();
     } catch (error) { notice(error.message); $('noticeBox').scrollIntoView({block:'nearest'}); }
   }
   async function copyText(field, feedback) {
-    const text = field === draft ? field.value : field.textContent;
+    const text = field.value;
     if (!text.trim()) { feedback.textContent = '文本为空。'; return; }
     try {
       await navigator.clipboard.writeText(text);
-      if (!field.hidden) feedback.textContent = '已复制到剪贴板。';
+      if (field.value === text) feedback.textContent = '已复制到剪贴板。';
     } catch {
-      if (field.hidden) return;
+      if (field.value !== text || !field.getClientRects().length) return;
       field.focus();
-      if (field === draft) draft.select();
-      else window.getSelection().selectAllChildren(field);
+      field.select();
       feedback.textContent = '已选中文字，请按 Ctrl / ⌘ + C 复制。';
     }
   }
   function post(message) {
     parent.postMessage({ jsonrpc: '2.0', ...message }, origin && origin !== 'null' ? origin : '*');
   }
+  function openDesktop(text, note) {
+    let link;
+    try { link = 'codex://threads/new?prompt=' + encodeURIComponent(text); }
+    catch { note.textContent = '无法编码，请复制文本。'; return; }
+    if (link.length > 1900) { note.textContent = '内容较长，请复制后粘贴到 Codex。'; return; }
+    note.textContent = '已请求打开桌面草稿。如无响应，请复制文本。';
+    window.location.href = link;
+  }
   function openDraft(event) {
     if (!event.isTrusted || pending) return;
-    if (!draft.value.trim()) { status.textContent = '请先填写文字。'; return; }
-    const payload = (kind !== 'deep' && $('skip').checked ? '直接执行：\n' : '') + draft.value;
-    if (localFill) return fillLocal(payload, status);
-    if (!framed) {
-      let link;
-      try { link = 'codex://threads/new?prompt=' + encodeURIComponent(payload); }
-      catch { status.textContent = '无法编码，请复制文本。'; return; }
-      if (link.length > 1900) { status.textContent = '内容较长，请复制后粘贴到 Codex。'; return; }
-      status.textContent = '已请求打开桌面草稿。如无响应，请复制文本。';
-      window.location.href = link;
-      return;
-    }
-    if (!hostReady || pending) return;
-    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。「直接执行：」须位于整条消息开头才生效。旧客户端可能直接发送，版本不明请取消并复制。', () => append(payload));
+    const text = draft.value;
+    if (!text.trim()) { status.textContent = '请先填写文字。'; return; }
+    if (localFill) return fillLocal(text, status);
+    if (!framed) return openDesktop(text, status);
+    if (!hostReady) return;
+    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。「直接执行：」须位于整条消息开头才生效。旧客户端可能直接发送，版本不明请取消并复制。', () => append(text));
   }
   function finishDraft(ticket, ok, message) {
     if (pending !== ticket) return;
     clearTimeout(ticket.timer);
     pending = null;
-    if (ok && ticket.note === $('resultMessage')) filled = true;
+    if (ok && ticket.note === $('resultMessage')) lastInserted = payload();
     ticket.note.textContent = message;
     updateTarget();
   }
@@ -544,12 +571,11 @@
       _meta: { 'openai/message': { target: 'active', send: false } } } });
   }
   function insertResult(event) {
-    if (job || pending || !round || $('results').hidden || !resultText.textContent.trim()) return;
-    if (!directDraft()) return select('prompt', resultText.textContent);
-    if (filled || !event.isTrusted) return;
-    const text = '直接执行：\n' + resultText.textContent;
-    if (localFill) return fillLocal(text, $('resultMessage'));
-    append(text, $('resultMessage'));
+    if (!event.isTrusted || job || pending || !round || $('results').hidden || $('adopt').disabled) return;
+    const text = payload(), note = $('resultMessage');
+    if (localFill) return fillLocal(text, note);
+    if (hostReady) return append(text, note);
+    if (!framed) openDesktop(text, note);
   }
   if (framed) {
     window.addEventListener('message', event => {
@@ -574,7 +600,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.3.0'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.0'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -609,12 +635,27 @@
   feedback.oninput = () => { $('refineNotice').textContent = ''; };
   $('deep').onclick = deep;
   $('adopt').onclick = insertResult;
-  $('editResult').onclick = () => select('prompt', resultText.textContent);
-  $('cancel').onclick = $('backEdit').onclick = returnToEditor;
+  resultText.oninput = $('skip').onchange = () => {
+    $('resultMessage').textContent = resultHint();
+    $('refineNotice').textContent = '';
+    updateTarget();
+  };
+  $('cancel').onclick = returnToEditor;
   $('copyResult').onclick = () => copyText(resultText, $('resultMessage'));
   $('copyBtn').onclick = () => copyText(draft, status);
   $('openBtn').onclick = openDraft;
-  $('info').onclick = () => $('about').showModal();
+  $('info').onclick = () => {
+    const about = $('about');
+    $('helpEngine').textContent = !framed && !localPanel
+      ? '当前是离线网页。请先将「优化引擎」切换到「本地规则」，再选方向。'
+      : engine.value === 'local' ? '当前使用本地规则，选择方向即可。'
+      : '选好引擎。第一次可以保留「智能识别」和「标准」强度，也可以按需调整。';
+    $('helpResult').textContent = directDraft()
+      ? '在原输入框直接修改结果，点「填入对话框」写入当前草稿，检查后手动发送。也可以只复制文字。'
+      : '在原输入框直接修改结果，点「复制」后粘贴到目标对话框。';
+    about.showModal();
+    about.scrollTop = 0;
+  };
   for (const el of document.querySelectorAll('.close')) el.onclick = () => el.closest('dialog').close();
   preview.onclose = () => { draft.value = ''; };
   document.addEventListener('keydown', e => {

@@ -9,6 +9,7 @@ Thumbs.db
 .codex/
 .agents/
 custom-api.json
+global-prompt.txt
 coverage/
 playwright-report/
 test-results/

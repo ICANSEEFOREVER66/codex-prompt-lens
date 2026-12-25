@@ -16,12 +16,13 @@ function openBrowser(url) {
 
 try {
   const {url, close} = await startServer();
-  console.log(url);
+  const target = process.argv.includes('--prompt') ? new URL('#prompt', url).href : url;
+  console.log(target);
   process.once('SIGINT', close);
   process.once('SIGTERM', close);
   if (!process.argv.includes('--no-open')) {
     console.log('Prompt Lens · 智能面板已启动。请保留此窗口，按 Ctrl+C 可停止。空闲两小时后自动关闭。');
-    openBrowser(url);
+    openBrowser(target);
   }
 } catch {
   console.error('无法启动智能面板，请检查 Node.js 版本、面板文件和本机端口权限。');

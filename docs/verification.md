@@ -9,14 +9,25 @@ node scripts/build.mjs --check
 node --test
 ```
 
-更改 `panel/template.html`、`panel/style.css`、`panel/engine.js`、`panel/ai.js` 或 `panel/ui.js` 后，执行 `node scripts/build.mjs` 并提交同步生成的 `panel/index.html`。修改页面后可运行浏览器检查。它需要可由 Node.js 加载的 Playwright 与 Chromium，仅在开发测试时使用。
+更改 `panel/template.html`、`panel/style.css`、`panel/engine.js`、`panel/ai.js` 、`panel/prompt.js` 或 `panel/ui.js` 后，执行 `node scripts/build.mjs` 并提交同步生成的 `panel/index.html`。修改页面后可运行浏览器检查。它需要可由 Node.js 加载的 Playwright 与 Chromium，仅在开发测试时使用。
 
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node scripts/browser-smoke.cjs
 node scripts/api-browser-smoke.cjs
+node scripts/prompt-browser-smoke.cjs
 ```
+
+## 2.4.0 验证要点
+
+- 直接编辑定向版，检查复制、回填、继续优化读取当前文字。结果为空时禁用相关操作。
+- 核对全局提示词预填、保存、刷新、取消修改、恢复默认、跨面板共享、权限与请求字段校验。浏览器测试只使用临时配置与模拟服务。
+- 验证自定义 API 在 JSON 和分片响应中处理开头的推理标签，保留正文中的字面标签。
+
+- 在独立网页、浏览器智能面板和模拟会话面板中检查三步提示。空输入、输入或生成中、结果预览应分别标出第一、第二、第三步。
+- 在 10 种窗口尺寸下检查说明弹窗。展开常见问题，再按 Esc 或点「关闭」，原始需求、自定义方向和当前结果应保持不变。
+- 使用隔离的 Codex 目录测试从 2.3.0 或 2.3.1 升级到 2.4.0，检查面板资源版本、现有注册、API 设置和重复安装。
 
 ## 2.3.0 本机验证
 

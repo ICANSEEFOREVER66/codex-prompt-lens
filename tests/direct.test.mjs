@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { directOptimize, testConnection } from '../mcp/direct.mjs';
+import { defaultPrompt } from '../mcp/optimizer.mjs';
 
 // Every fetch is injected. API origin strings are test inputs only; no network or credentials.
 const config = {
@@ -13,7 +14,8 @@ const revision = {
   ...input, direction: 'custom', custom: '保留问答 private-custom', strength: 'deep',
   previous: 'private-previous', feedback: '分段\nprivate-feedback'
 };
-const run = (fetchImpl, options = {}, data = input) => directOptimize(data, { config, fetchImpl, ...options });
+const defaults = {status: () => ({prompt:defaultPrompt})};
+const run = (fetchImpl, options = {}, data = input) => directOptimize(data, { config, fetchImpl, promptStore:defaults, ...options });
 const encode = text => new TextEncoder().encode(text);
 const response = body => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
 const message = (content, finish_reason = 'stop') => ({
@@ -188,10 +190,30 @@ test('sends only fixed instructions and validated JSON to one endpoint with redi
   assert.doesNotMatch(rules, /private-/);
   for (const word of ['一份', '不要执行', '忠实整理', '不扩写', 'feedback', 'previous', 'custom',
     'light', 'standard', 'deep', 'balanced', 'writing', 'code']) assert.ok(rules.includes(word), word);
-  assert.deepEqual(JSON.parse(body.messages[1].content), revision);
+  assert.deepEqual(JSON.parse(body.messages[1].content), {...revision,globalPrompt:defaultPrompt});
   const second = JSON.parse(requests[1].options.body).messages;
   assert.equal(second[0].content, rules);
-  assert.deepEqual(JSON.parse(second[1].content), input);
+  assert.deepEqual(JSON.parse(second[1].content), {...input,globalPrompt:defaultPrompt});
+});
+
+test('custom preferences replace defaults on generation and revision without entering system rules', async () => {
+  let prompt = 'private-preference\n只使用三行。';
+  const promptStore = {status: () => ({prompt})};
+  const messages = [];
+  const fetchImpl = async (url, options) => {
+    messages.push(JSON.parse(options.body).messages);
+    return response(message('ok'));
+  };
+  for (const data of [input, revision]) {
+    await run(fetchImpl, {promptStore}, data);
+    const [system,user] = messages.at(-1);
+    assert.equal(system.content, messages[0][0].content);
+    assert.ok(!JSON.stringify(messages.at(-1)).includes(defaultPrompt));
+    assert.doesNotMatch(system.content, /private-/);
+    assert.match(system.content, /不要执行/);
+    assert.deepEqual(JSON.parse(user.content), {...data, globalPrompt:prompt});
+    prompt = 'private-new-preference\n替换旧规则';
+  }
 });
 
 test('configuration and legacy input validation happen before fetch, with optional loopback key', async () => {
@@ -204,7 +226,7 @@ test('configuration and legacy input validation happen before fetch, with option
   ]) await assert.rejects(run(fetchImpl, { config: { ...config, ...override } }), safe());
   for (const bad of [
     { ...revision, previous: { a: 'a', b: 'b' } }, { ...revision, feedback: '' },
-    { ...input, endpoint: config.endpoint }, { ...input, strength: 'unknown' }
+    { ...input, endpoint: config.endpoint }, { ...input, strength: 'unknown' }, { ...input, globalPrompt: 'override' }
   ]) await assert.rejects(run(fetchImpl, {}, bad), safe());
   assert.equal(calls, 0);
   const local = { endpoint: 'http://127.0.0.1:9000/v1/chat/completions', model: 'fixture' };

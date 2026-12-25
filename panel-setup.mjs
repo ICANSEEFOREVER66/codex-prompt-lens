@@ -17,7 +17,7 @@ const codexOnly = [...legacy, 'mcp/optimizer.mjs', 'mcp/output-schema.json', 'mc
 const v220 = [...codexOnly, 'mcp/direct.mjs', 'mcp/settings.mjs', 'mcp/api-cli.mjs'];
 const v221 = [...v220, 'mcp/transport.mjs']; // Shared by 2.2.1 and 2.2.2.
 const files = [...v221, 'mcp/draft.mjs'];
-const panelUri = 'ui://prompt-lens/panel-v6.html';
+const panelUri = 'ui://prompt-lens/panel-v8.html';
 const server = join(dir, files[0]);
 const manifest = join(dir, 'panel.json');
 const cli = process.platform === 'win32' ? 'codex.exe' : 'codex';
@@ -50,10 +50,14 @@ function installedPanel() {
   }
   const source = fs.readFileSync(server, 'utf8');
   // An older server cannot claim ownership of a pre-existing draft helper.
-  if ((managed === files) !== source.includes(panelUri)) {
+  const current = source.includes(panelUri);
+  const v231 = source.includes('ui://prompt-lens/panel-v7.html');
+  const v230 = source.includes('ui://prompt-lens/panel-v6.html');
+  const matches = [current, v231, v230].filter(Boolean).length;
+  if (matches > 1 || (managed === files) !== (matches === 1)) {
     fail('面板版本与安装记录不匹配，已停止。');
   }
-  const version = managed === files ? '2.3.0' :
+  const version = managed === files ? (current ? '2.4.0' : v231 ? '2.3.1' : '2.3.0') :
     managed === v221 ? (source.includes('ui://prompt-lens/panel-v5.html') ? '2.2.2' : '2.2.1') :
     managed === v220 ? '2.2.0' : managed === legacy ? '1.1' :
     source.includes('ui://prompt-lens/panel-v3.html') ? '2.1' : '2.0';
@@ -105,7 +109,7 @@ function main(op) {
   if (op === 'status') {
     if (!existing || !existing.enabled) return fail('会话面板未注册或已禁用。');
     console.log('已注册并启用', name, 'v' + previous.version, '\n' + server);
-    if (previous.version !== '2.3.0') console.log('运行 node panel-setup.mjs install 升级至 v2.3.0。');
+    if (previous.version !== '2.4.0') console.log('运行 node panel-setup.mjs install 升级至 v2.4.0。');
     return;
   }
   if (op === 'remove') {
