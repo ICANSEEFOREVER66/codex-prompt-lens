@@ -600,7 +600,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.0'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.1'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }

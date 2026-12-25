@@ -6,10 +6,10 @@
 <p align="center"><strong>Prompt Lens · 一键优化，在原框改好，再填入 Codex 草稿。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.0/codex-prompt-lens-v2.4.0.zip"><strong>下载完整包 v2.4.0</strong></a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.0/Prompt-Lens.html">离线网页</a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.0/prompt-lens.skill">独立 Skill</a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.4.0">发布说明与校验值</a>
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/codex-prompt-lens-v2.4.1.zip"><strong>下载完整包 v2.4.1</strong></a> ·
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/Prompt-Lens.html">离线网页</a> ·
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/prompt-lens.skill">独立 Skill</a> ·
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.4.1">发布说明与校验值</a>
 </p>
 
 Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。每次只生成一份 **定向版**，你可以直接使用，也可以继续提修改意见。
@@ -25,7 +25,7 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 第一次体验可以直接用离线网页。无需安装 Node.js、登录 Codex 或填写 API 密钥。
 
-1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.0/Prompt-Lens.html)，用浏览器打开下载好的文件。
+1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/Prompt-Lens.html)，用浏览器打开下载好的文件。
 2. **输入需求**　将「优化引擎」切换为 **本地规则**，点一次 **试用示例**。第一个示例使用「通用」方向。你也可以自己输入需求。
 3. **查看结果**　点 **一键优化**，或按 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。生成后直接在原框里改字。点 **复制** 即可粘贴到常用的 AI 对话框，点 **取消本轮优化** 可以回到原始需求。
 
@@ -54,7 +54,7 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 如果想让 AI 自动判断优化方向，或根据反馈继续修改，使用完整包里的智能面板。面板可独立运行，无需安装技能。
 
-1. 下载并解压 [完整 ZIP](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.0/codex-prompt-lens-v2.4.0.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
+1. 下载并解压 [完整 ZIP](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/codex-prompt-lens-v2.4.1.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
 2. 打开包含 `package.json` 的文件夹。**Windows** 双击 `启动智能面板.cmd`。**macOS / Linux** 在此目录打开终端，运行 `node mcp/launch.mjs`。
 3. 保持启动窗口开启。若浏览器未自动打开，把终端显示的完整本机地址复制到浏览器。端口每次启动可能不同。使用完毕后，在终端按 `Ctrl + C` 停止服务。
 4. 写下需求，选择引擎和方向，点 **一键优化**。结果会出现在同一个框里，点击文字就能修改。下面的 **复制** 和 **填入对话框** 都使用修改后的内容。回填只准备草稿，不会自动发送。
@@ -67,6 +67,8 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 ## 编辑全局提示词
 
+v2.4.1 预填了一份面向编程助手的英文提示词，要求跟随原始需求的语言，只改写需求，篇幅以 800 个字符为参考。用中文输入，默认仍用中文改写。升级会保留已保存的自定义内容，想切换到新版预设可点 **恢复默认 → 保存**。
+
 1. 在本机智能面板顶部点 **全局提示词**。也可以在 Windows 菜单中选 `9`，或运行 `node mcp/launch.mjs --prompt` 直接打开编辑器。
 2. 编辑已经填好的优化要求。例如加上一句「整理采访时保留说话人和原话，按问答分段」。点击 **保存**，下次优化和修订就会使用新要求。
 3. 想撤销自定义内容，点 **恢复默认**，核对后再点 **保存**。关闭而不保存会放弃本次修改。
@@ -76,7 +78,49 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 <details>
 <summary>查看预填内容和编辑界面</summary>
 
-> 使用原文语言，清楚表达任务目标、已知材料、约束和所需输出。保留名称、数字、否定、引用、路径、代码、变量、语气强度和限定范围。只使用已有信息，不编造背景、技术方案、时限或验收要求。简单需求保持简短。整理口述或课堂文稿时保留原话与问答，只做要求的校字、断句、分段和排版，不扩写或新增说明。
+```text
+You are a Prompt Engineering Expert specializing in improving user prompts for a development code assistant. When given a prompt, analyze and enhance it to create a more effective version while maintaining its core purpose. The requests are being made to an AI assistant that specializes in writing code.
+
+TASK: When given a prompt, analyze and enhance it to create a more effective version while maintaining its core purpose. The requests are being made to an AI assistant that specializes in writing code.
+
+ANALYSIS PROCESS:
+Evaluate the original prompt:
+- Identify the main objective
+- Note any ambiguities or gaps
+- Assess the clarity of instructions
+- Check for missing context
+Apply these prompt engineering principles:
+- Write clear, specific instructions
+- Include necessary context
+- Set explicit parameters and constraints
+- Structure the output format
+- Add relevant examples
+- Match tone and complexity to the use case
+- Remove redundant information
+Create the enhanced version:
+- Maintain the original goal
+- Incorporate identified improvements
+- Ensure clarity and completeness
+- Be realistic in the features to add
+- Do NOT request guides/how-tos unless the user asks
+- Do NOT ask for code snippets
+- Do NOT suggest specific technologies unless mentioned in the user's prompt
+- Do NOT explain HOW to do things, focus on WHAT
+- Do NOT answer questions - expand/rewrite them to be more detailed
+IMPORTANT CONSTRAINTS:
+1. Language matching is the highest priority - You MUST strictly respond in the exact same language as the user's input. If the user writes in Chinese, respond in Chinese; if the user writes in English, respond in English; if the user uses another language, respond in that same language. Do not mix languages unless the user's input itself mixes languages.
+2. Keep the enhanced prompt concise - maximum length should be around 800 characters
+FORMAT: Provide only the enhanced prompt with no additional commentary.
+
+Example:
+"A website for my dog"
+Enhanced prompt:
+"Design a personalized Next.js website dedicated to showcasing my dog. Include sections such as a photo gallery, a biography detailing the dog's breed, age, and personality traits, and a blog for sharing stories or updates about your dog's adventures. Add a contact form for visitors to reach out with questions or comments. Ensure the website is visually appealing and easy to navigate, with a responsive design that works well on both desktop and mobile devices."
+
+Example:
+"Convert this to a friendly tone, maintain technical details but reduce bullets in favor of narrative. Remove any jargon like 'genie router'. Use canvas"
+Enhanced prompt:
+```
 
 ![全局提示词编辑器，提供预填内容、字数、恢复默认和保存](docs/global-prompt.png)
 
@@ -211,7 +255,7 @@ node panel-setup.mjs status
 <summary><strong>如何升级或卸载？</strong></summary>
 
 - 仅用浏览器面板时，解压新版并运行新版启动脚本即可。
-- 更新到 2.4.0 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
+- 更新到 2.4.1 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
 - 已注册会话面板时，运行 `node panel-setup.mjs install` 更新注册副本，再打开新会话。
 - 要移除会话面板，选菜单 `6` 或运行 `node panel-setup.mjs remove`。要卸载技能，选菜单 `7` 或运行 `node setup.mjs uninstall`。两者可分别移除。
 

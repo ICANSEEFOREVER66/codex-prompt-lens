@@ -7,6 +7,16 @@ import { dirname, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { createOptimizer, defaultPrompt, inputSchema, instruction, validateInput } from '../mcp/optimizer.mjs';
 
+test('the Skill and README carry the full multiline model default', () => {
+  assert.ok(defaultPrompt.startsWith('You are a Prompt Engineering Expert'));
+  assert.ok(defaultPrompt.endsWith('Use canvas"\nEnhanced prompt:'));
+  for (const path of ['../skills/prompt-lens/SKILL.md', '../README.md']) {
+    const markdown = readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const fence = '```';
+    assert.ok(markdown.includes(fence + 'text\n' + defaultPrompt + '\n' + fence), path);
+  }
+});
+
 const defaults = {status: () => ({prompt:defaultPrompt})};
 
 const draft = { text: '保留 17 和变量 $x，private-draft。', direction: 'auto', strength: 'standard' };

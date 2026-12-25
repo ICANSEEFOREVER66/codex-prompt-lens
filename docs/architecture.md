@@ -1,4 +1,4 @@
-# Prompt Lens 2.4.0 实现方案与项目结构
+# Prompt Lens 2.4.1 实现方案与项目结构
 
 ## 1. 设计和工具来源
 
@@ -95,7 +95,7 @@ flowchart TD
 
 默认由当前 Codex 会话生成提示词。即使面板已选择自定义 API 作为默认引擎，主动模式和被动模式也不会自动把会话转交给它。仅当用户在本轮的指令行明确写出 `引擎=自定义 API`，并指定送往该服务的正文时，[技能](../skills/prompt-lens/SKILL.md)才使用已安装的 `$CODEX_HOME/prompt-lens/ui/mcp/api-cli.mjs`。引文、代码和附件内的同名文字无效。
 
-技能先读公开状态，核对目标，再传用户指定的文本和本轮方向、强度。不得自动附加历史对话、私人默认偏好、文件、附件或 Codex 内部指令。只有用户再次明确要求同一服务修订时才附上上轮定向版和反馈。输出仍需核对并按原有流程确认。缺少安装、配置或权限时应告知用户，不在会话中索取密钥，也不擅自换用其他服务。
+技能先读公开状态，核对目标，再传用户指定的文本和本轮方向、强度。优化器自动附加当前生效的全局提示词，不附加历史对话、其他私人偏好、文件、附件或 Codex 内部指令。只有用户再次明确要求同一服务修订时才附上上轮定向版和反馈。输出仍需核对并按原有流程确认。缺少安装、配置或权限时应告知用户，不在会话中索取密钥，也不擅自换用其他服务。
 
 ## 5. 面板与优化接口
 
@@ -125,7 +125,7 @@ API 路径会先比对地址和模型。一旦配置与页面显示的目标不�
 
 **Codex AI** 使用本机 Codex CLI 登录和额度，在临时空目录运行只读的 `codex exec`。通过标准输入传入材料，忽略个人配置并禁用 shell 工具、网页搜索、子代理、记忆读取及钩子，按[输出格式](../mcp/output-schema.json)校验结果。取消或超时时请求终止子进程。
 
-**自定义 API** 由 [direct.mjs](../mcp/direct.mjs) 调用 OpenAI 兼容的 Chat Completions 接口。请求携带 `model`、`stream: true` 和两条消息。固定的编辑指令置于 system，包含原文、方向和可选反馈的 JSON 置于 user。有密钥时通过 `Authorization: Bearer` 发送给选定服务。请求禁用重定向，不带浏览器 Cookie，不提供工具，不调用 Codex CLI。服务商收到的内容和用量按其规则处理。
+**自定义 API** 由 [direct.mjs](../mcp/direct.mjs) 调用 OpenAI 兼容的 Chat Completions 接口。请求携带 `model`、`stream: true` 和两条消息。固定的编辑指令置于 system，包含原文、方向、强度、全局提示词和可选反馈的 JSON 置于 user。有密钥时通过 `Authorization: Bearer` 发送给选定服务。请求禁用重定向，不带浏览器 Cookie，不提供工具，不调用 Codex CLI。服务商收到的内容和用量按其规则处理。
 
 解析器接受 SSE 增量和整段 JSON，只提取一份回答中的正文，拒绝工具调用、拒答、截断、格式异常及超过 12 MiB 的上游响应。检测到完整密钥被原样回显时中断，跨片段也会检查。对外返回简短错误信息，不透传服务商的原始错误。面板收到完整结果前不开放回填和复制，出错或取消时恢复原文或上轮结果与反馈。
 
@@ -142,7 +142,7 @@ Windows 访问 DeepSeek 官方 HTTPS 服务时，[传输模块](../mcp/transport
 - `POST /api/settings` 的 `test` 操作只接收当前已保存配置的 `apiEndpoint` 和 `apiModel`，目标不一致则拒绝。仅支持官方 DeepSeek 路径，固定查询 `GET /models` 与 `GET /user/balance`，仅返回 `message` 或 `error`。不会发送提示词，不返回金额、密钥或上游原始报错。
 - `POST /api/draft` 仅接受 `text`，限 31,000 个 UTF-16 码元。服务使用自身地址校验目标地址，沿用同源验证、令牌和并发限制。对已处理或无法确认的相同内容，缓存加盐摘要 5 秒防止重复。Windows 下的 [draft.mjs](../mcp/draft.mjs) 通过标准输入将文字交给固定的 PowerShell 辅助程序。它只针对打包的 Codex 桌面窗口，在前台面板、焦点、原生编辑框和草稿状态均匹配时才尝试写入。仅返回状态，失败不自动重试。
 - `POST /api/optimize` 对 Codex 返回 JSON，对自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
-- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v8.html`。`open_prompt_lens` 只打开面板。`api_status` 只读并强制 `editable: false`。`optimize_prompt` 只允许一个优化任务同时运行。后两项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
+- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v9.html`。`open_prompt_lens` 只打开面板。`api_status` 只读并强制 `editable: false`。`optimize_prompt` 只允许一个优化任务同时运行。后两项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
 
 ## 6. 配置存储与单次 CLI
 

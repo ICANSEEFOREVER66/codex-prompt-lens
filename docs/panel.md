@@ -1,4 +1,4 @@
-# Prompt Lens 2.4.0 面板
+# Prompt Lens 2.4.1 面板
 
 Prompt Lens 把你的需求整理成一份 **定向版** 提示词。首页的简介下方列出三个操作步骤，右上角的 **使用说明** 提供详细指引和常见问题解答。
 
@@ -85,7 +85,7 @@ Windows 下，访问 DeepSeek 官方地址时会沿用系统代理或直连规�
 
 ## 在 Codex 会话里打开
 
-首次注册或从 1.1、2.0、2.1、2.2.0、2.2.1、2.2.2、2.3.0 或 2.3.1 升级时，使用相同的安装命令。准备好 Node.js 和 Codex CLI 后，Windows 可双击 `Prompt-Lens.cmd` 选择 `5`，也可以在项目根目录运行下列命令。
+首次注册或从 1.1、2.0、2.1、2.2.0、2.2.1、2.2.2、2.3.0、2.3.1 或 2.4.0 升级时，使用相同的安装命令。准备好 Node.js 和 Codex CLI 后，Windows 可双击 `Prompt-Lens.cmd` 选择 `5`，也可以在项目根目录运行下列命令。
 
 ```sh
 node panel-setup.mjs install
@@ -202,7 +202,7 @@ codex mcp remove prompt-lens
 ## 接口和数据边界
 
 - [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行，不监听端口。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
-- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v8.html`。`resources/read` 仅接受该 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
+- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v9.html`。`resources/read` 仅接受该 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
 - `api_status` 和 `optimize_prompt` 都使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这两个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
 - `api_status` 接受空对象 `{}`，只提供配置状态、地址、模型、是否有密钥、默认引擎标志、存储说明及 `editable: false`。不能返回密钥或修改设置。
 - `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。默认使用 Codex AI，自定义 API 另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。

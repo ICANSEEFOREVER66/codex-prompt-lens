@@ -25,7 +25,7 @@ const docs = name => join(__dirname, '..', 'docs', name + '.png');
   const server = await startServer({store,promptStore,apiRunner,draftWriter:async value=>{inserted = value.text;return "ok";}});
   const browser = await chromium.launch({headless:true});
   try {
-    assert(readFileSync(join(__dirname,'../skills/prompt-lens/SKILL.md'),'utf8').includes(defaultPrompt));
+    assert(readFileSync(join(__dirname,'../skills/prompt-lens/SKILL.md'),'utf8').replace(/\r\n/g,'\n').includes(defaultPrompt));
     const view = await browser.newPage({viewport:{width:960,height:900},deviceScaleFactor:1.5});
     view.setDefaultTimeout(4500);
     const errors=[];
