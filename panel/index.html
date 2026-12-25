@@ -21,7 +21,7 @@ body{
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
 .symbols{position:absolute;width:0;height:0}
 header,main{max-width:890px;margin:auto}
-header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.resultActions,.revise,#noticeBox{
+header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.revise,#noticeBox{
   display:flex;align-items:center;gap:10px
 }
 header{height:80px;border-bottom:1px solid var(--rule);gap:24px}
@@ -140,10 +140,10 @@ textarea::placeholder,input::placeholder{color:var(--placeholder);opacity:1}
 #customBox{font-size:14px;margin-bottom:18px}
 #customBox input{width:100%;padding:9px;border:1px solid var(--rule);border-radius:8px;margin-top:5px;background:var(--white)}
 .actions{
-  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(85px,.8fr) 1.7fr;
+  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(85px,.8fr) minmax(306px,2.5fr);
   border-top:1px solid var(--rule);padding-top:14px;gap:14px
 }
-.actions.local{grid-template-columns:repeat(2,minmax(107px,1fr)) 2.5fr}
+.actions.local{grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(306px,2.5fr)}
 .select{position:relative;display:block;min-width:0;color:var(--muted);font-size:12px;font-weight:500}
 .select::after{
   content:"";position:absolute;bottom:20px;right:13px;width:6px;height:6px;
@@ -157,23 +157,20 @@ select{
 }
 select:hover{box-shadow:inset 0 0 0 1px var(--focus)}
 select option{background:var(--white);color:var(--ink)}
-.runActions{display:grid;min-width:0}
-.runActions button{height:43px;white-space:nowrap}
-#optimize,#stop{justify-self:end;width:max(135px,100% - 65px);max-width:100%;font-size:15px}
-#stop{background:var(--wash);border-color:var(--rule)}
-#stop:hover{border-color:var(--focus)}
-.resultActions{justify-content:flex-end;gap:8px}
-.resultActions button{flex:1;max-width:145px;min-width:0;padding:8px 10px;gap:6px}
+.runActions{display:grid;min-width:0;gap:8px;grid-template-columns:minmax(0,1fr)}
+.runActions:has(#stop:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+.runActions:has(#resultActions:not([hidden])){grid-template-columns:minmax(0,1.12fr) minmax(0,1.88fr)}
+.runActions button{height:43px;white-space:nowrap;min-width:0}
+.runActions #optimize,.runActions #stop{padding:8px 6px;gap:5px}
+#optimize{font-size:15px}
+#stop,#adopt{background:var(--wash);border-color:var(--rule)}
+#stop:hover:enabled,#adopt:hover:enabled{border-color:var(--focus)}
+.resultActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.54fr);gap:8px}
+.resultActions button{padding:8px 4px;gap:5px}
 .resultActions svg{width:16px;height:16px}
-.resultActions #adopt{flex:1.5}
 .resultActions #adopt[aria-busy=true]{cursor:progress}
 .resultActions #adopt[aria-disabled=true]{opacity:.8}
 #resultMessage{overflow-wrap:anywhere}
-@media(min-width:621px) and (max-width:800px){
-  .resultActions #adopt{flex:1.85;font-size:13px;padding-inline:5px}
-  .resultActions svg{display:none}
-  .resultActions #copyResult{padding-inline:5px}
-}
 .editor select:disabled,.editor input:disabled,#feedback:disabled{opacity:.78;cursor:default;-webkit-text-fill-color:currentColor}
 select:disabled:hover{box-shadow:none}
 .after{margin:12px 3px}
@@ -256,10 +253,18 @@ dialog p,dialog .note{display:block;margin-top:14px}
 .bar{flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
 #status{color:var(--green);font-size:14px}
 #status:not(:empty){margin-top:12px}
-@media(min-width:621px) and (max-width:760px){
-  .resultActions{gap:6px}
-  .resultActions button{padding:8px 6px}
+@media(max-width:790px){
+  .actions{gap:10px;grid-template-columns:1.1fr 1.1fr .8fr}
+  .actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .runActions{grid-column:1/-1}
+}
+@media(max-width:390px){
+  .runActions,.resultActions{gap:6px}
+  .resultActions button,.runActions #optimize,.runActions #stop{font-size:13px;padding-inline:3px}
   .resultActions svg{display:none}
+}
+@media(max-width:345px){
+  .runActions:has(#resultActions:not([hidden])) #optimize svg{display:none}
 }
 @media(max-width:620px){
   header{height:61px;gap:14px}
@@ -268,11 +273,6 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .lead p{font-size:14px}.lead{margin-bottom:20px}
   .editor,dialog{padding:15px}
   .textSlot{font-size:16px}
-  .actions{gap:10px;grid-template-columns:1.1fr 1.1fr .8fr}
-  .actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .runActions{grid-column:1/-1}
-  #optimize,#stop{width:100%}
-  .resultActions button{max-width:none}
   select{padding:0 20px 0 9px;font-size:13px;height:38px}
   .select::after{bottom:17px;right:10px}
   .primary,.choice{padding:11px 13px;gap:6px}
@@ -361,6 +361,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 </div>
 <div class="top slotHead" id="resultHead" hidden>
 <label id="resultTitle" for="prompt" tabindex="-1">定向版</label><span id="versionInfo"></span>
+<div class="tools"><button id="clearResult" class="plain" title="清空当前内容，开始新需求">清空</button></div>
 </div>
 <div class="textSlot">
 <textarea id="original" rows="5" placeholder="例如，帮我整理这次会议的记录，只保留决定和待办事项。" spellcheck="false"></textarea>
@@ -372,7 +373,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <pre id="streamText" tabindex="0" aria-label="正在生成的定向提示词" hidden></pre>
 </div>
 <div id="results" hidden>
-<textarea id="prompt" rows="5" placeholder="可在这里直接修改定向版" spellcheck="false" aria-describedby="versionInfo"></textarea>
+<textarea id="prompt" rows="5" placeholder="修改结果，或输入新需求再点「一键优化」" spellcheck="false" aria-describedby="versionInfo"></textarea>
 </div>
 </div>
 <div id="customBox" hidden><label for="custom">自定义方向</label><input id="custom" placeholder="例如，保留老师的语气，只整理分段和错别字" maxlength="1500"></div>
@@ -384,11 +385,11 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <label class="select" id="strengthField">优化强度
 <select id="strength"><option value="light">轻度</option><option value="standard" selected>标准</option><option value="deep">深度</option></select></label>
 <div class="runActions">
-<button class="primary" id="optimize" title="Ctrl / ⌘ + Enter" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
+<button class="primary" id="optimize" title="将当前文字作为新需求优化（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
 <button class="choice" id="stop" aria-keyshortcuts="Escape" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" stroke="none" fill="currentColor"/></svg>取消生成</button>
 <div class="resultActions" id="resultActions" hidden>
 <button class="choice" id="copyResult"><svg aria-hidden="true"><use href="#copy"/></svg>复制</button>
-<button class="primary" id="adopt">填入对话框</button>
+<button class="choice" id="adopt">填入对话框</button>
 </div>
 </div>
 </div>
@@ -477,7 +478,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <ol class="walkthrough">
 <li><strong>写下需求</strong><p>写清想做什么、需要保留什么。点「试用示例」可以从会议记录开始，再点一次可切换示例。</p></li>
 <li><strong>选择方向，点「一键优化」</strong><p id="helpEngine"></p><p>需要保留原话可选「忠实整理」。选「自定义」可以写下具体要求，例如“保留课堂问答，只改错别字”。</p></li>
-<li><strong>检查定向版，再决定怎么用</strong><p id="helpResult"></p><p>点「取消本轮优化」清除结果和反馈，保留原始需求和设置。</p></li>
+<li><strong>检查定向版，再决定怎么用</strong><p id="helpResult"></p><p>下一条需求可以直接替换框内文字，再点「一键优化」。也可以点右上角「清空」从头写。点「取消本轮优化」可回到本轮原始需求。</p></li>
 </ol>
 <h3>常见问题</h3>
 <details><summary>三种引擎怎么选？</summary>
@@ -490,7 +491,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。勾选「设为面板默认引擎」后，下次启动会自动选中。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
 <p>如果当前页面不能配置，请解压完整项目，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。密钥只填在设置页。</p></details>
 <details><summary>如何修改结果或停止生成？</summary>
-<p>直接在输入框修改定向版即可。使用 AI 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留输入和上轮结果。</p></details>
+<p>「一键优化」只优化主框当前的文字，从第 1 轮开始。使用 AI 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
 <p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>
@@ -725,17 +726,23 @@ dialog p,dialog .note{display:block;margin-top:14px}
     try { host = new URL(config.endpoint).host; } catch { return ''; }
     return host ? host + ' · ' + config.model : '';
   }
+  function loadingSettings() {
+    return !!reading && engine.value !== 'local' && (engine.value === 'api' || !engineChosen);
+  }
+  function updateOptimize() {
+    $('optimize').disabled = !!job || !!pending || loadingSettings() || (round > 0 && !resultText.value.trim());
+  }
   function updateEngine() {
     const local = engine.value === 'local';
     const api = engine.value === 'api';
     const online = !local && aiReady();
     const connecting = !local && !online && framed && origin === null;
-    const loading = !!reading && !local && (api || !engineChosen);
+    const loading = loadingSettings();
     const ready = online && api && !!target();
     $('connection').textContent = local ? '本地规则' : connecting || loading ? '正在连接'
       : api ? (ready ? 'API 已配置' : 'API 未配置') : online ? 'Codex 已连接' : 'Codex 未连接';
     $('connection').classList.toggle('ready', !loading && (local || (api ? ready : online)));
-    $('optimize').disabled = loading || !!job;
+    updateOptimize();
     $('apiShortcut').hidden = !api || loading || ready || !localPanel;
     $('engineHint').textContent = local ? '仅在本页处理，不调用模型。' : loading ? '正在读取面板设置。'
       : api ? (ready ? '将需求和偏好发送至 ' + target() : connecting ? '正在连接会话面板。'
@@ -902,7 +909,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       engineChosen = true;
       engine.value = remove ? 'ai' : 'api';
       updateEngine();
-      invalidate();
+      prepareInput();
       renderSettings();
       apiDialog.close();
     } catch {
@@ -941,18 +948,12 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('editHead').hidden = !editing;
     $('progressHead').hidden = $('busy').hidden = $('stop').hidden = !busy;
     $('resultHead').hidden = $('results').hidden = $('resultActions').hidden = !result;
-    $('optimize').hidden = !editing;
-    $('optimize').disabled = busy || (!!reading && engine.value !== 'local' &&
-      (engine.value === 'api' || !engineChosen));
     $('editorFoot').hidden = $('hint').hidden = previewing;
     $('deep').hidden = !editing;
     $('resultFoot').hidden = !previewing;
     feedback.disabled = busy;
     updateTarget();
-    $('promptSettings').disabled = busy || !!pending;
-    for (const el of [original, custom, engine, direction, strength, $('apiSettings'), $('apiShortcut')]) {
-      if (el) el.disabled = !editing;
-    }
+    original.disabled = !editing;
   }
   function revealSlot() {
     // Only scroll if the first line is outside a short viewport.
@@ -969,6 +970,12 @@ dialog p,dialog .note{display:block;margin-top:14px}
     lastInserted = null;
     resultText.value = '';
     renderSlot();
+  }
+  // A fresh run (or an engine change) uses only the text currently on screen.
+  // Promote it before resetting so cancel, failure and retry all keep the new input.
+  function prepareInput() {
+    if (round) original.value = resultText.value;
+    invalidate();
   }
   function returnToEditor() {
     invalidate();
@@ -1076,8 +1083,9 @@ dialog p,dialog .note{display:block;margin-top:14px}
     restore(revising, revising ? '已取消，保留上轮结果和反馈。' : '已取消，原始需求已保留。', false);
   }
   async function generate(revising = false) {
-    if (job || pending || settingsBusy || $('optimize').disabled || revising !== (round > 0) ||
-        (revising && $('refine').disabled)) return;
+    if (job || pending || settingsBusy || $('optimize').disabled ||
+        (revising && (!round || $('refine').disabled || $('nextRound').hidden))) return;
+    if (!revising && round) prepareInput();
     engineChosen = true;
     notice();
     $('refineNotice').textContent = '';
@@ -1135,7 +1143,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     return $('skip').checked && !value.startsWith('直接执行：') ? '直接执行：\n' + value : value;
   }
   function resultHint() {
-    if (!resultText.value.trim()) return '请填写定向版。';
+    if (!resultText.value.trim()) return '输入新需求，再点「一键优化」。';
     if (resultText.value.length > maxResult) return '内容超过 30000 字符，可复制全文或精简后再使用。';
     if (framed && !hostReady) return '当前客户端不支持回填，请直接修改后复制。';
     if (!directDraft()) return '可直接修改。预填新会话会通过桌面链接传递文字，敏感内容请复制。';
@@ -1157,6 +1165,10 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('skipLabel').hidden = !shown || unavailable;
     $('skip').disabled = inserting;
     resultText.readOnly = inserting || !shown;
+    updateOptimize();
+    for (const el of [custom, engine, direction, strength, $('apiSettings'), $('apiShortcut'), $('promptSettings'), $('clearResult')]) {
+      el.disabled = !!job || inserting;
+    }
     $('copyResult').disabled = empty || inserting;
     $('cancel').disabled = inserting || !!job;
     $('refine').disabled = inserting || invalid;
@@ -1283,19 +1295,25 @@ dialog p,dialog .note{display:block;margin-top:14px}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.1'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.2'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
-  for (const el of [original, custom]) el.addEventListener('input', invalidate);
+  original.addEventListener('input', invalidate);
+  function optionChanged() {
+    if (!round) return invalidate();
+    $('customBox').hidden = direction.value !== 'custom';
+    notice();
+  }
+  custom.addEventListener('input', optionChanged);
   engine.onchange = () => {
     engineChosen = true;
     updateEngine();
-    invalidate();
+    prepareInput();
     if (engine.value === 'api' && !config) readSettings();
   };
-  direction.onchange = () => { restoreAuto = false; invalidate(); if (direction.value === 'custom') custom.focus(); };
-  strength.onchange = invalidate;
+  direction.onchange = () => { restoreAuto = false; optionChanged(); if (direction.value === 'custom') custom.focus(); };
+  strength.onchange = optionChanged;
   $('sample').onclick = () => {
     if (original.value && !examples.includes(original.value)) return confirmAction('替换为示例？', '示例将替换当前需求，并选择对应的方向。', showSample);
     showSample();
@@ -1306,7 +1324,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     sample = (sample + 1) % examples.length;
     invalidate(); original.focus();
   }
-  $('clear').onclick = () => { original.value = ''; invalidate(); original.focus(); };
+  $('clear').onclick = $('clearResult').onclick = () => { original.value = ''; returnToEditor(); };
   $('optimize').onclick = () => generate();
   $('fallbackLocal').onclick = () => {
     engine.value = 'local';
@@ -1350,8 +1368,10 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (pending) return;
     const shown = !$('results').hidden;
     if (e.key === 'Escape' && shown) return returnToEditor();
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (!shown || e.target === feedback)) {
-      e.preventDefault(); generate(!!shown);
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) &&
+        (!shown || [resultText, feedback, custom, $('optimize'), $('refine')].includes(e.target))) {
+      e.preventDefault();
+      if (!e.repeat) generate(shown && (e.target === feedback || e.target === $('refine')));
     }
   });
   updateEngine();

@@ -6,10 +6,10 @@
 <p align="center"><strong>Prompt Lens · 一键优化，在原框改好，再填入 Codex 草稿。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/codex-prompt-lens-v2.4.1.zip"><strong>下载完整包 v2.4.1</strong></a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/Prompt-Lens.html">离线网页</a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/prompt-lens.skill">独立 Skill</a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.4.1">发布说明与校验值</a>
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/codex-prompt-lens-v2.4.2.zip"><strong>下载完整包 v2.4.2</strong></a> ·
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/Prompt-Lens.html">离线网页</a> ·
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/prompt-lens.skill">独立 Skill</a> ·
+  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.4.2">发布说明与校验值</a>
 </p>
 
 Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。每次只生成一份 **定向版**，你可以直接使用，也可以继续提修改意见。
@@ -25,9 +25,11 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 第一次体验可以直接用离线网页。无需安装 Node.js、登录 Codex 或填写 API 密钥。
 
-1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/Prompt-Lens.html)，用浏览器打开下载好的文件。
+1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/Prompt-Lens.html)，用浏览器打开下载好的文件。
 2. **输入需求**　将「优化引擎」切换为 **本地规则**，点一次 **试用示例**。第一个示例使用「通用」方向。你也可以自己输入需求。
-3. **查看结果**　点 **一键优化**，或按 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。生成后直接在原框里改字。点 **复制** 即可粘贴到常用的 AI 对话框，点 **取消本轮优化** 可以回到原始需求。
+3. **查看结果**　点 **一键优化**，或按 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。生成后直接在原框里改字，点 **复制** 即可粘贴到常用的 AI 对话框。
+
+**下一条怎么开始？** 结果出来后，**一键优化** 仍在框下方。直接把框里的文字换成新需求，再点一次即可。想从空白开始，点框内右上角的 **清空**。想找回本轮原文，点下方的 **取消本轮优化**。
 
 ### 试用示例 · 整理会议记录
 
@@ -54,12 +56,12 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 如果想让 AI 自动判断优化方向，或根据反馈继续修改，使用完整包里的智能面板。面板可独立运行，无需安装技能。
 
-1. 下载并解压 [完整 ZIP](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.1/codex-prompt-lens-v2.4.1.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
+1. 下载并解压 [完整 ZIP](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/codex-prompt-lens-v2.4.2.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
 2. 打开包含 `package.json` 的文件夹。**Windows** 双击 `启动智能面板.cmd`。**macOS / Linux** 在此目录打开终端，运行 `node mcp/launch.mjs`。
 3. 保持启动窗口开启。若浏览器未自动打开，把终端显示的完整本机地址复制到浏览器。端口每次启动可能不同。使用完毕后，在终端按 `Ctrl + C` 停止服务。
 4. 写下需求，选择引擎和方向，点 **一键优化**。结果会出现在同一个框里，点击文字就能修改。下面的 **复制** 和 **填入对话框** 都使用修改后的内容。回填只准备草稿，不会自动发送。
 
-| 选择引擎和方向，点击「一键优化」 | 核对定向版，复制或继续修改 |
+| 选择引擎和方向，点击「一键优化」 | 直接改结果，或换一条需求再点「一键优化」 |
 | :---: | :---: |
 | [![原始需求和引擎、方向、强度三个选项](docs/preview.png)](docs/preview.png) | [![原位显示的定向版、填入对话框按钮和反馈输入框](docs/result.png)](docs/result.png) |
 
@@ -67,7 +69,7 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 ## 编辑全局提示词
 
-v2.4.1 预填了一份面向编程助手的英文提示词，要求跟随原始需求的语言，只改写需求，篇幅以 800 个字符为参考。用中文输入，默认仍用中文改写。升级会保留已保存的自定义内容，想切换到新版预设可点 **恢复默认 → 保存**。
+自 v2.4.1 起，面板预填了一份面向编程助手的英文提示词，要求跟随原始需求的语言，只改写需求，篇幅以 800 个字符为参考。用中文输入，默认仍用中文改写。升级会保留已保存的自定义内容，想切换到新版预设可点 **恢复默认 → 保存**。
 
 1. 在本机智能面板顶部点 **全局提示词**。也可以在 Windows 菜单中选 `9`，或运行 `node mcp/launch.mjs --prompt` 直接打开编辑器。
 2. 编辑已经填好的优化要求。例如加上一句「整理采访时保留说话人和原话，按问答分段」。点击 **保存**，下次优化和修订就会使用新要求。
@@ -140,7 +142,8 @@ Enhanced prompt:
 
 - **选方向**　可以选通用、编程开发、写作表达、忠实整理或自定义。比如整理课堂口述稿时，选 **自定义**，填入「保留老师原话和课堂问答，只校正错字并分段」。
 - **选强度**　使用 AI 时可以让它 **智能识别** 方向。轻度侧重措辞，标准兼顾措辞和结构，深度会重新梳理目标与限制。
-- **继续修改**　可以直接在结果框里修改文字。使用 AI 时，在「还想怎样调整？」里写下反馈，例如「把决定和待办分成两组，仍然不要推测负责人」，点 **继续优化**。手动编辑过的内容会随反馈提交。新结果会替换上一版，需要保留时请先复制。按 `Esc` 可以取消生成。
+- **开始新需求**　在主框替换文字，点 **一键优化** 或按 `Ctrl / ⌘ + Enter`。面板从第 1 轮开始，沿用当前选项，AI 引擎还会读取全局提示词。上一次的原文和反馈不会附加到新请求。
+- **继续改这一条**　使用 AI 时，在「还想怎样调整？」里写下反馈，例如「把决定和待办分成两组」，点 **继续优化**。这会一并提交本轮原始需求、当前编辑后的结果和反馈。要保留上一版请先复制。按 `Esc` 可以取消生成。
 
 ### 配置自定义 API
 
@@ -254,8 +257,8 @@ node panel-setup.mjs status
 <details>
 <summary><strong>如何升级或卸载？</strong></summary>
 
-- 仅用浏览器面板时，解压新版并运行新版启动脚本即可。
-- 更新到 2.4.1 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
+- 使用离线网页时，重新下载并打开最新版 `Prompt-Lens.html`。使用本机智能面板时，解压新版并运行新版启动脚本，打开新显示的地址。
+- 更新聊天技能到 v2.4.2 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
 - 已注册会话面板时，运行 `node panel-setup.mjs install` 更新注册副本，再打开新会话。
 - 要移除会话面板，选菜单 `6` 或运行 `node panel-setup.mjs remove`。要卸载技能，选菜单 `7` 或运行 `node setup.mjs uninstall`。两者可分别移除。
 

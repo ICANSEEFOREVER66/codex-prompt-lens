@@ -23,7 +23,7 @@ const release = [...v221, 'mcp/draft.mjs'];
 const previousReleases = {
   '1.1': [legacy, 'v1'], '2.0': [codexOnly, 'v2'], '2.1': [codexOnly, 'v3'],
   '2.2.0': [v220, 'v4'], '2.2.1': [v221, 'v4'], '2.2.2': [v221, 'v5'],
-  '2.3.0': [release, 'v6'], '2.3.1': [release, 'v7'], '2.4.0': [release, 'v8']
+  '2.3.0': [release, 'v6'], '2.3.1': [release, 'v7'], '2.4.0': [release, 'v8'], '2.4.1': [release, 'v9']
 };
 const seed = [
   '# Keep my preferences', 'sandbox_mode = "read-only"', '',
@@ -108,9 +108,9 @@ function verifyCurrent(f) {
     hashes[rel] = sha(original);
   }
   assert.deepEqual(JSON.parse(read(f.manifest)), hashes);
-  assert.ok(read(f.server).includes('ui://prompt-lens/panel-v9.html'));
+  assert.ok(read(f.server).includes('ui://prompt-lens/panel-v10.html'));
   const status = f.setup('status').stdout;
-  assert.match(status, /prompt-lens v2\.4\.1\b/);
+  assert.match(status, /prompt-lens v2\.4\.2\b/);
   assert.doesNotMatch(status, /升级至/);
 }
 
@@ -144,7 +144,7 @@ test('real Codex registers the installed panel once and retains unrelated settin
 });
 
 for (const version of Object.keys(previousReleases)) {
-  test('v' + version + ' upgrades once to v2.4.1 without replacing the registration or API settings', t => {
+  test('v' + version + ' upgrades once to v2.4.2 without replacing the registration or API settings', t => {
     const f = fixture(t);
     if (!f) return;
     const hashes = seedLegacy(f, version);
@@ -158,7 +158,7 @@ for (const version of Object.keys(previousReleases)) {
     writeFileSync(custom, preference);
     const oldStatus = f.setup('status').stdout;
     assert.ok(oldStatus.split('\n')[0].trimEnd().endsWith('prompt-lens v' + version));
-    assert.match(oldStatus, /升级至 v2\.4\.1/);
+    assert.match(oldStatus, /升级至 v2\.4\.2/);
     f.setup('install');
     verifyCurrent(f);
     f.setup('install');

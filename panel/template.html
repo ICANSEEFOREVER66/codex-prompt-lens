@@ -40,6 +40,7 @@
 </div>
 <div class="top slotHead" id="resultHead" hidden>
 <label id="resultTitle" for="prompt" tabindex="-1">定向版</label><span id="versionInfo"></span>
+<div class="tools"><button id="clearResult" class="plain" title="清空当前内容，开始新需求">清空</button></div>
 </div>
 <div class="textSlot">
 <textarea id="original" rows="5" placeholder="例如，帮我整理这次会议的记录，只保留决定和待办事项。" spellcheck="false"></textarea>
@@ -51,7 +52,7 @@
 <pre id="streamText" tabindex="0" aria-label="正在生成的定向提示词" hidden></pre>
 </div>
 <div id="results" hidden>
-<textarea id="prompt" rows="5" placeholder="可在这里直接修改定向版" spellcheck="false" aria-describedby="versionInfo"></textarea>
+<textarea id="prompt" rows="5" placeholder="修改结果，或输入新需求再点「一键优化」" spellcheck="false" aria-describedby="versionInfo"></textarea>
 </div>
 </div>
 <div id="customBox" hidden><label for="custom">自定义方向</label><input id="custom" placeholder="例如，保留老师的语气，只整理分段和错别字" maxlength="1500"></div>
@@ -63,11 +64,11 @@
 <label class="select" id="strengthField">优化强度
 <select id="strength"><option value="light">轻度</option><option value="standard" selected>标准</option><option value="deep">深度</option></select></label>
 <div class="runActions">
-<button class="primary" id="optimize" title="Ctrl / ⌘ + Enter" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
+<button class="primary" id="optimize" title="将当前文字作为新需求优化（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
 <button class="choice" id="stop" aria-keyshortcuts="Escape" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" stroke="none" fill="currentColor"/></svg>取消生成</button>
 <div class="resultActions" id="resultActions" hidden>
 <button class="choice" id="copyResult"><svg aria-hidden="true"><use href="#copy"/></svg>复制</button>
-<button class="primary" id="adopt">填入对话框</button>
+<button class="choice" id="adopt">填入对话框</button>
 </div>
 </div>
 </div>
@@ -156,7 +157,7 @@
 <ol class="walkthrough">
 <li><strong>写下需求</strong><p>写清想做什么、需要保留什么。点「试用示例」可以从会议记录开始，再点一次可切换示例。</p></li>
 <li><strong>选择方向，点「一键优化」</strong><p id="helpEngine"></p><p>需要保留原话可选「忠实整理」。选「自定义」可以写下具体要求，例如“保留课堂问答，只改错别字”。</p></li>
-<li><strong>检查定向版，再决定怎么用</strong><p id="helpResult"></p><p>点「取消本轮优化」清除结果和反馈，保留原始需求和设置。</p></li>
+<li><strong>检查定向版，再决定怎么用</strong><p id="helpResult"></p><p>下一条需求可以直接替换框内文字，再点「一键优化」。也可以点右上角「清空」从头写。点「取消本轮优化」可回到本轮原始需求。</p></li>
 </ol>
 <h3>常见问题</h3>
 <details><summary>三种引擎怎么选？</summary>
@@ -169,7 +170,7 @@
 <p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。勾选「设为面板默认引擎」后，下次启动会自动选中。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
 <p>如果当前页面不能配置，请解压完整项目，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。密钥只填在设置页。</p></details>
 <details><summary>如何修改结果或停止生成？</summary>
-<p>直接在输入框修改定向版即可。使用 AI 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留输入和上轮结果。</p></details>
+<p>「一键优化」只优化主框当前的文字，从第 1 轮开始。使用 AI 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
 <p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>

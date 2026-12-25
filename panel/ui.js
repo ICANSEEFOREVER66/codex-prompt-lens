@@ -42,17 +42,23 @@
     try { host = new URL(config.endpoint).host; } catch { return ''; }
     return host ? host + ' · ' + config.model : '';
   }
+  function loadingSettings() {
+    return !!reading && engine.value !== 'local' && (engine.value === 'api' || !engineChosen);
+  }
+  function updateOptimize() {
+    $('optimize').disabled = !!job || !!pending || loadingSettings() || (round > 0 && !resultText.value.trim());
+  }
   function updateEngine() {
     const local = engine.value === 'local';
     const api = engine.value === 'api';
     const online = !local && aiReady();
     const connecting = !local && !online && framed && origin === null;
-    const loading = !!reading && !local && (api || !engineChosen);
+    const loading = loadingSettings();
     const ready = online && api && !!target();
     $('connection').textContent = local ? '本地规则' : connecting || loading ? '正在连接'
       : api ? (ready ? 'API 已配置' : 'API 未配置') : online ? 'Codex 已连接' : 'Codex 未连接';
     $('connection').classList.toggle('ready', !loading && (local || (api ? ready : online)));
-    $('optimize').disabled = loading || !!job;
+    updateOptimize();
     $('apiShortcut').hidden = !api || loading || ready || !localPanel;
     $('engineHint').textContent = local ? '仅在本页处理，不调用模型。' : loading ? '正在读取面板设置。'
       : api ? (ready ? '将需求和偏好发送至 ' + target() : connecting ? '正在连接会话面板。'
@@ -219,7 +225,7 @@
       engineChosen = true;
       engine.value = remove ? 'ai' : 'api';
       updateEngine();
-      invalidate();
+      prepareInput();
       renderSettings();
       apiDialog.close();
     } catch {
@@ -258,18 +264,12 @@
     $('editHead').hidden = !editing;
     $('progressHead').hidden = $('busy').hidden = $('stop').hidden = !busy;
     $('resultHead').hidden = $('results').hidden = $('resultActions').hidden = !result;
-    $('optimize').hidden = !editing;
-    $('optimize').disabled = busy || (!!reading && engine.value !== 'local' &&
-      (engine.value === 'api' || !engineChosen));
     $('editorFoot').hidden = $('hint').hidden = previewing;
     $('deep').hidden = !editing;
     $('resultFoot').hidden = !previewing;
     feedback.disabled = busy;
     updateTarget();
-    $('promptSettings').disabled = busy || !!pending;
-    for (const el of [original, custom, engine, direction, strength, $('apiSettings'), $('apiShortcut')]) {
-      if (el) el.disabled = !editing;
-    }
+    original.disabled = !editing;
   }
   function revealSlot() {
     // Only scroll if the first line is outside a short viewport.
@@ -286,6 +286,12 @@
     lastInserted = null;
     resultText.value = '';
     renderSlot();
+  }
+  // A fresh run (or an engine change) uses only the text currently on screen.
+  // Promote it before resetting so cancel, failure and retry all keep the new input.
+  function prepareInput() {
+    if (round) original.value = resultText.value;
+    invalidate();
   }
   function returnToEditor() {
     invalidate();
@@ -393,8 +399,9 @@
     restore(revising, revising ? '已取消，保留上轮结果和反馈。' : '已取消，原始需求已保留。', false);
   }
   async function generate(revising = false) {
-    if (job || pending || settingsBusy || $('optimize').disabled || revising !== (round > 0) ||
-        (revising && $('refine').disabled)) return;
+    if (job || pending || settingsBusy || $('optimize').disabled ||
+        (revising && (!round || $('refine').disabled || $('nextRound').hidden))) return;
+    if (!revising && round) prepareInput();
     engineChosen = true;
     notice();
     $('refineNotice').textContent = '';
@@ -452,7 +459,7 @@
     return $('skip').checked && !value.startsWith('直接执行：') ? '直接执行：\n' + value : value;
   }
   function resultHint() {
-    if (!resultText.value.trim()) return '请填写定向版。';
+    if (!resultText.value.trim()) return '输入新需求，再点「一键优化」。';
     if (resultText.value.length > maxResult) return '内容超过 30000 字符，可复制全文或精简后再使用。';
     if (framed && !hostReady) return '当前客户端不支持回填，请直接修改后复制。';
     if (!directDraft()) return '可直接修改。预填新会话会通过桌面链接传递文字，敏感内容请复制。';
@@ -474,6 +481,10 @@
     $('skipLabel').hidden = !shown || unavailable;
     $('skip').disabled = inserting;
     resultText.readOnly = inserting || !shown;
+    updateOptimize();
+    for (const el of [custom, engine, direction, strength, $('apiSettings'), $('apiShortcut'), $('promptSettings'), $('clearResult')]) {
+      el.disabled = !!job || inserting;
+    }
     $('copyResult').disabled = empty || inserting;
     $('cancel').disabled = inserting || !!job;
     $('refine').disabled = inserting || invalid;
@@ -600,19 +611,25 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.1'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.2'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
-  for (const el of [original, custom]) el.addEventListener('input', invalidate);
+  original.addEventListener('input', invalidate);
+  function optionChanged() {
+    if (!round) return invalidate();
+    $('customBox').hidden = direction.value !== 'custom';
+    notice();
+  }
+  custom.addEventListener('input', optionChanged);
   engine.onchange = () => {
     engineChosen = true;
     updateEngine();
-    invalidate();
+    prepareInput();
     if (engine.value === 'api' && !config) readSettings();
   };
-  direction.onchange = () => { restoreAuto = false; invalidate(); if (direction.value === 'custom') custom.focus(); };
-  strength.onchange = invalidate;
+  direction.onchange = () => { restoreAuto = false; optionChanged(); if (direction.value === 'custom') custom.focus(); };
+  strength.onchange = optionChanged;
   $('sample').onclick = () => {
     if (original.value && !examples.includes(original.value)) return confirmAction('替换为示例？', '示例将替换当前需求，并选择对应的方向。', showSample);
     showSample();
@@ -623,7 +640,7 @@
     sample = (sample + 1) % examples.length;
     invalidate(); original.focus();
   }
-  $('clear').onclick = () => { original.value = ''; invalidate(); original.focus(); };
+  $('clear').onclick = $('clearResult').onclick = () => { original.value = ''; returnToEditor(); };
   $('optimize').onclick = () => generate();
   $('fallbackLocal').onclick = () => {
     engine.value = 'local';
@@ -667,8 +684,10 @@
     if (pending) return;
     const shown = !$('results').hidden;
     if (e.key === 'Escape' && shown) return returnToEditor();
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (!shown || e.target === feedback)) {
-      e.preventDefault(); generate(!!shown);
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) &&
+        (!shown || [resultText, feedback, custom, $('optimize'), $('refine')].includes(e.target))) {
+      e.preventDefault();
+      if (!e.repeat) generate(shown && (e.target === feedback || e.target === $('refine')));
     }
   });
   updateEngine();

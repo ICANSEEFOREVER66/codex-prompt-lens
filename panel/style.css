@@ -13,7 +13,7 @@ body{
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
 .symbols{position:absolute;width:0;height:0}
 header,main{max-width:890px;margin:auto}
-header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.resultActions,.revise,#noticeBox{
+header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.revise,#noticeBox{
   display:flex;align-items:center;gap:10px
 }
 header{height:80px;border-bottom:1px solid var(--rule);gap:24px}
@@ -132,10 +132,10 @@ textarea::placeholder,input::placeholder{color:var(--placeholder);opacity:1}
 #customBox{font-size:14px;margin-bottom:18px}
 #customBox input{width:100%;padding:9px;border:1px solid var(--rule);border-radius:8px;margin-top:5px;background:var(--white)}
 .actions{
-  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(85px,.8fr) 1.7fr;
+  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(85px,.8fr) minmax(306px,2.5fr);
   border-top:1px solid var(--rule);padding-top:14px;gap:14px
 }
-.actions.local{grid-template-columns:repeat(2,minmax(107px,1fr)) 2.5fr}
+.actions.local{grid-template-columns:repeat(2,minmax(107px,1fr)) minmax(306px,2.5fr)}
 .select{position:relative;display:block;min-width:0;color:var(--muted);font-size:12px;font-weight:500}
 .select::after{
   content:"";position:absolute;bottom:20px;right:13px;width:6px;height:6px;
@@ -149,23 +149,20 @@ select{
 }
 select:hover{box-shadow:inset 0 0 0 1px var(--focus)}
 select option{background:var(--white);color:var(--ink)}
-.runActions{display:grid;min-width:0}
-.runActions button{height:43px;white-space:nowrap}
-#optimize,#stop{justify-self:end;width:max(135px,100% - 65px);max-width:100%;font-size:15px}
-#stop{background:var(--wash);border-color:var(--rule)}
-#stop:hover{border-color:var(--focus)}
-.resultActions{justify-content:flex-end;gap:8px}
-.resultActions button{flex:1;max-width:145px;min-width:0;padding:8px 10px;gap:6px}
+.runActions{display:grid;min-width:0;gap:8px;grid-template-columns:minmax(0,1fr)}
+.runActions:has(#stop:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+.runActions:has(#resultActions:not([hidden])){grid-template-columns:minmax(0,1.12fr) minmax(0,1.88fr)}
+.runActions button{height:43px;white-space:nowrap;min-width:0}
+.runActions #optimize,.runActions #stop{padding:8px 6px;gap:5px}
+#optimize{font-size:15px}
+#stop,#adopt{background:var(--wash);border-color:var(--rule)}
+#stop:hover:enabled,#adopt:hover:enabled{border-color:var(--focus)}
+.resultActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.54fr);gap:8px}
+.resultActions button{padding:8px 4px;gap:5px}
 .resultActions svg{width:16px;height:16px}
-.resultActions #adopt{flex:1.5}
 .resultActions #adopt[aria-busy=true]{cursor:progress}
 .resultActions #adopt[aria-disabled=true]{opacity:.8}
 #resultMessage{overflow-wrap:anywhere}
-@media(min-width:621px) and (max-width:800px){
-  .resultActions #adopt{flex:1.85;font-size:13px;padding-inline:5px}
-  .resultActions svg{display:none}
-  .resultActions #copyResult{padding-inline:5px}
-}
 .editor select:disabled,.editor input:disabled,#feedback:disabled{opacity:.78;cursor:default;-webkit-text-fill-color:currentColor}
 select:disabled:hover{box-shadow:none}
 .after{margin:12px 3px}
@@ -248,10 +245,18 @@ dialog p,dialog .note{display:block;margin-top:14px}
 .bar{flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
 #status{color:var(--green);font-size:14px}
 #status:not(:empty){margin-top:12px}
-@media(min-width:621px) and (max-width:760px){
-  .resultActions{gap:6px}
-  .resultActions button{padding:8px 6px}
+@media(max-width:790px){
+  .actions{gap:10px;grid-template-columns:1.1fr 1.1fr .8fr}
+  .actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .runActions{grid-column:1/-1}
+}
+@media(max-width:390px){
+  .runActions,.resultActions{gap:6px}
+  .resultActions button,.runActions #optimize,.runActions #stop{font-size:13px;padding-inline:3px}
   .resultActions svg{display:none}
+}
+@media(max-width:345px){
+  .runActions:has(#resultActions:not([hidden])) #optimize svg{display:none}
 }
 @media(max-width:620px){
   header{height:61px;gap:14px}
@@ -260,11 +265,6 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .lead p{font-size:14px}.lead{margin-bottom:20px}
   .editor,dialog{padding:15px}
   .textSlot{font-size:16px}
-  .actions{gap:10px;grid-template-columns:1.1fr 1.1fr .8fr}
-  .actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .runActions{grid-column:1/-1}
-  #optimize,#stop{width:100%}
-  .resultActions button{max-width:none}
   select{padding:0 20px 0 9px;font-size:13px;height:38px}
   .select::after{bottom:17px;right:10px}
   .primary,.choice{padding:11px 13px;gap:6px}

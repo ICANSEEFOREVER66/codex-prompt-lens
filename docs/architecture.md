@@ -1,4 +1,4 @@
-# Prompt Lens 2.4.1 实现方案与项目结构
+# Prompt Lens 2.4.2 实现方案与项目结构
 
 ## 1. 设计和工具来源
 
@@ -113,7 +113,7 @@ flowchart TD
 
 | 字段 | 含义与约束 |
 | --- | --- |
-| `text` | 每轮提交原始需求，最多 20,000 |
+| `text` | 一键优化取主框当前文字作为新原文，继续优化沿用本条需求的原文。最多 20,000 |
 | `direction` | 面板默认 `auto`，也可选 `balanced`、`code`、`writing`、`faithful`、`custom` |
 | `custom` | 选 `custom` 时必填，最多 1,500 |
 | `strength` | `light` 轻度、`standard` 标准或 `deep` 深度，面板默认标准 |
@@ -129,7 +129,10 @@ API 路径会先比对地址和模型。一旦配置与页面显示的目标不�
 
 解析器接受 SSE 增量和整段 JSON，只提取一份回答中的正文，拒绝工具调用、拒答、截断、格式异常及超过 12 MiB 的上游响应。检测到完整密钥被原样回显时中断，跨片段也会检查。对外返回简短错误信息，不透传服务商的原始错误。面板收到完整结果前不开放回填和复制，出错或取消时恢复原文或上轮结果与反馈。
 
-面板用同一张编辑卡显示原文、加载动画、流式正文和最终定向版。[界面脚本](../panel/ui.js)的 `renderSlot()` 根据当前请求和已完成轮数更新卡片。原始文本框始终保留原文和用户调整后的高度。加载和可编辑的结果区只覆盖文本框，参数控件位置不变。复制、回填和反馈修订直接读取结果框的当前值。修订期间保留反馈，直到新的完整结果通过校验才清空。
+面板用同一张编辑卡显示原文、加载动画、流式正文和最终定向版。[界面脚本](../panel/ui.js)的 `renderSlot()` 根据当前请求和已完成轮数更新卡片。加载和可编辑的结果区只覆盖文本框，保留用户调整后的高度。复制和回填直接读取结果框的当前值。
+
+- **一键优化** 在结果出现后仍可用。点击它或在主框按 `Ctrl / ⌘ + Enter` 时，面板把当前文字作为新需求，轮次从 1 开始，沿用所选参数。模型请求不携带 `previous` 和 `feedback`。
+- **继续优化** 沿用本条需求的原文，将编辑后的结果和反馈分别作为 `previous` 和 `feedback`。修订期间保留反馈，直到新的完整结果通过校验才清空。
 
 仅在请求源为 `https://api.deepseek.com`，且模型名为 `deepseek-flash`、`deepseek-v4-flash` 或 `deepseek-v4-pro` 时，项目额外传 `{"thinking":{"type":"disabled"}}`。其他模型或代理地址不附加这个参数。参见 [DeepSeek 调用示例](https://api-docs.deepseek.com/zh-cn/)与[思考模式说明](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)。
 
@@ -142,7 +145,7 @@ Windows 访问 DeepSeek 官方 HTTPS 服务时，[传输模块](../mcp/transport
 - `POST /api/settings` 的 `test` 操作只接收当前已保存配置的 `apiEndpoint` 和 `apiModel`，目标不一致则拒绝。仅支持官方 DeepSeek 路径，固定查询 `GET /models` 与 `GET /user/balance`，仅返回 `message` 或 `error`。不会发送提示词，不返回金额、密钥或上游原始报错。
 - `POST /api/draft` 仅接受 `text`，限 31,000 个 UTF-16 码元。服务使用自身地址校验目标地址，沿用同源验证、令牌和并发限制。对已处理或无法确认的相同内容，缓存加盐摘要 5 秒防止重复。Windows 下的 [draft.mjs](../mcp/draft.mjs) 通过标准输入将文字交给固定的 PowerShell 辅助程序。它只针对打包的 Codex 桌面窗口，在前台面板、焦点、原生编辑框和草稿状态均匹配时才尝试写入。仅返回状态，失败不自动重试。
 - `POST /api/optimize` 对 Codex 返回 JSON，对自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
-- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v9.html`。`open_prompt_lens` 只打开面板。`api_status` 只读并强制 `editable: false`。`optimize_prompt` 只允许一个优化任务同时运行。后两项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
+- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v10.html`。`open_prompt_lens` 只打开面板。`api_status` 只读并强制 `editable: false`。`optimize_prompt` 只允许一个优化任务同时运行。后两项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
 
 ## 6. 配置存储与单次 CLI
 

@@ -31,7 +31,9 @@ async function checkSlot(view, active) {
   }, active);
   assert.ok(aligned, active + ' belongs inside the text slot above the controls');
   assert.equal(await view.locator('#deep').isVisible(), active === '#original');
-  assert.equal(await card.locator('#controls #optimize').isVisible(), active === '#original');
+  const optimize = card.locator('#controls #optimize');
+  assert.ok(await optimize.isVisible());
+  assert.equal(await optimize.isDisabled(), active === '#busy');
   assert.equal(await card.locator('#controls #stop').isVisible(), active === '#busy');
 }
 
@@ -213,6 +215,12 @@ async function standalone(browser) {
     await page.click('#optimize');
     await checkFirstLine(page, label);
     assert.ok(await fits(), 'results overflow ' + label);
+    assert.ok(await page.evaluate(() => {
+      const buttons = ['optimize','copyResult','adopt'].map(id => document.getElementById(id));
+      const boxes = buttons.map(el => el.getBoundingClientRect());
+      return buttons.every((button,i) => button.scrollWidth <= button.clientWidth &&
+        boxes[i].top === boxes[0].top && (!i || boxes[i-1].right < boxes[i].left));
+    }), 'result actions must fit one row ' + label);
     const content = await page.inputValue('#prompt');
     assert.ok(content.includes(task) && content.includes('仅输出原有内容'));
     assert.equal(await page.evaluate(() => window.x), undefined);
@@ -222,6 +230,24 @@ async function standalone(browser) {
     assert.equal(await page.inputValue('#direction'), 'custom');
     assert.equal(await page.inputValue('#custom'), '仅输出原有内容');
   }
+  await page.fill('#original','请帮我修复登录问题。');
+  await page.click('#optimize');
+  await page.fill('#prompt','请帮我写一段介绍。');
+  await page.click('#optimize');
+  const independent = await page.inputValue('#prompt');
+  assert.ok(independent.includes('写一段介绍') && !independent.includes('登录问题'));
+  await page.fill('#prompt','保留目前输入');
+  await page.selectOption('#engine','ai');
+  assert.equal(await page.inputValue('#original'),'保留目前输入');
+  await page.selectOption('#engine','local');
+  await page.click('#optimize');
+  await page.click('#clearResult');
+  await checkEditor(page);
+  assert.equal(await page.inputValue('#original'),'');
+  assert.equal(await page.inputValue('#prompt'),'');
+  assert.equal(await page.inputValue('#direction'),'custom');
+  assert.ok(await page.locator('#original').evaluate(el => el === document.activeElement));
+  await page.fill('#original', task);
   await page.setViewportSize({width:940,height:780});
   await page.click('#deep');
   assert.equal(await page.inputValue('#draft'), '$prompt-lens\n方向=仅输出原有内容\n强度=标准\n' + task);
@@ -386,6 +412,8 @@ async function checkDraftInsertion(browser, edit) {
     assert.equal(await view.locator('dialog[open]').count(), 0);
     assert.ok(!await view.locator('#prompt').isEditable());
     assert.ok(await view.locator('#skip').isDisabled());
+    assert.ok(await view.locator('#optimize').isDisabled());
+    assert.ok(await view.locator('#clearResult').isDisabled());
     // Hold the response while repeating the gesture, even if the first click disabled the button.
     await view.locator('#adopt').evaluate(button => { button.click(); button.click(); });
     await page.evaluate(() => window.acknowledgeDraft());
@@ -408,7 +436,7 @@ async function checkDraftInsertion(browser, edit) {
 }
 
 async function checkApiHost(browser) {
-  const {page, view, click, getCall, succeed} = await simulatedHost(browser, {ai:true,configured:true});
+  const {page, view, click, getCall, succeed, cancelled, fail} = await simulatedHost(browser, {ai:true,configured:true});
   await view.getByText(/api\.deepseek\.com/).waitFor({state:'visible'});
   assert.equal(await view.locator('#engine').inputValue(),'api');
   await click('#apiSettings');
@@ -425,6 +453,32 @@ async function checkApiHost(browser) {
   await succeed(call,'整理会议记录。');
   await checkFirstLine(view,'MCP API');
   assert.equal(await view.locator('#prompt').inputValue(),'整理会议记录。');
+  const next = '给产品写一段简介。';
+  await view.locator('#feedback').fill('旧反馈');
+  await view.locator('#prompt').fill(next);
+  await view.locator('#strength').selectOption('light');
+  await view.locator('#direction').selectOption('writing');
+  await click('#optimize');
+  const second = await getCall(1);
+  assert.deepEqual(second.arguments, {...call.arguments, text:next, strength:'light', direction:'writing'});
+  await click('#stop');
+  await cancelled(second);
+  await checkEditor(view);
+  assert.equal(await view.locator('#original').inputValue(),next);
+  assert.equal(await view.locator('#feedback').inputValue(),'');
+  await click('#optimize');
+  const retry = await getCall(2);
+  await succeed(second,'过期的结果');
+  assert.deepEqual(retry.arguments,second.arguments);
+  await fail(retry);
+  await view.locator('#noticeBox').waitFor();
+  assert.equal(await view.locator('#original').inputValue(),next);
+  await click('#optimize');
+  const last = await getCall(3);
+  await succeed(last,'请写产品简介。');
+  await view.locator('#prompt').waitFor();
+  await click('#cancel');
+  assert.equal(await view.locator('#original').inputValue(),next);
   await page.close();
 }
 
