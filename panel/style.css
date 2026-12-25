@@ -158,6 +158,8 @@ select option{background:var(--white);color:var(--ink)}
 #stop,#adopt{background:var(--wash);border-color:var(--rule)}
 #stop:hover:enabled,#adopt:hover:enabled{border-color:var(--focus)}
 .resultActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.54fr);gap:8px}
+[data-entry="global"] .resultActions{grid-template-columns:minmax(0,1fr)}
+[data-entry="global"] .runActions:has(#resultActions:not([hidden])){grid-template-columns:1.2fr 1fr}
 .resultActions button{padding:8px 4px;gap:5px}
 .resultActions svg{width:16px;height:16px}
 .resultActions #adopt[aria-busy=true]{cursor:progress}

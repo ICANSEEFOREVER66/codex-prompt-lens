@@ -5,17 +5,15 @@
 
 <p align="center"><strong>Prompt Lens · 一键优化，在原框改好，再填入 Codex 草稿。</strong></p>
 
-<p align="center">
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/codex-prompt-lens-v2.4.2.zip"><strong>下载完整包 v2.4.2</strong></a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/Prompt-Lens.html">离线网页</a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/prompt-lens.skill">独立 Skill</a> ·
-  <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.4.2">发布说明与校验值</a>
-</p>
+<p align="center"><strong>v2.5.0 · 侧栏入口版</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
+
+<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/codex-prompt-lens-v2.5.0.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/Prompt-Lens.html">离线网页</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/prompt-lens.skill">仅下载 Skill</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.5.0">更新说明与校验值</a></p>
 
 Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。每次只生成一份 **定向版**，你可以直接使用，也可以继续提修改意见。
 
 本项目的创意和部分代码基于 [PromptOptimizer（原项目）](https://github.com/linshenkx/prompt-optimizer)。一键优化和按反馈修订的交互借鉴了该项目。自定义 API 中分离开头 `<think>` 内容的代码改编自 [v2.1.0 的流式处理实现](https://github.com/linshenkx/prompt-optimizer/blob/2a0151ab812d808320d8154ec8e6079d4382cde2/packages/core/src/services/llm/adapters/abstract-adapter.ts#L160-L303)，沿用该版本的 [MIT 许可](https://github.com/linshenkx/prompt-optimizer/blob/2a0151ab812d808320d8154ec8e6079d4382cde2/LICENSE)。
 
+- **想从 Codex 侧栏打开**，下载完整包并[启用侧栏入口](#在-codex-里打开面板)。支持该功能的客户端重启后，可以从左侧打开独立优化页，或在右侧会话面板中处理当前草稿。
 - **想先改好再发**，打开[智能面板](#启动智能面板)，在原输入框里预览、修改和复制。支持回填的环境还可以把结果放进 Codex 草稿，**由你手动发送**。
 - **想让 Codex 结合当前对话优化**，安装 [Codex 技能](#安装-codex-技能)。默认手动调用，普通任务等你明确回复「采用」后才执行。
 
@@ -25,7 +23,7 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 第一次体验可以直接用离线网页。无需安装 Node.js、登录 Codex 或填写 API 密钥。
 
-1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/Prompt-Lens.html)，用浏览器打开下载好的文件。
+1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/Prompt-Lens.html)，用浏览器打开。完整包中的 [panel/index.html](panel/index.html) 是同一份网页。
 2. **输入需求**　将「优化引擎」切换为 **本地规则**，点一次 **试用示例**。第一个示例使用「通用」方向。你也可以自己输入需求。
 3. **查看结果**　点 **一键优化**，或按 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。生成后直接在原框里改字，点 **复制** 即可粘贴到常用的 AI 对话框。
 
@@ -56,7 +54,7 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 如果想让 AI 自动判断优化方向，或根据反馈继续修改，使用完整包里的智能面板。面板可独立运行，无需安装技能。
 
-1. 下载并解压 [完整 ZIP](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.4.2/codex-prompt-lens-v2.4.2.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
+1. 下载并解压 [v2.5.0 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/codex-prompt-lens-v2.5.0.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
 2. 打开包含 `package.json` 的文件夹。**Windows** 双击 `启动智能面板.cmd`。**macOS / Linux** 在此目录打开终端，运行 `node mcp/launch.mjs`。
 3. 保持启动窗口开启。若浏览器未自动打开，把终端显示的完整本机地址复制到浏览器。端口每次启动可能不同。使用完毕后，在终端按 `Ctrl + C` 停止服务。
 4. 写下需求，选择引擎和方向，点 **一键优化**。结果会出现在同一个框里，点击文字就能修改。下面的 **复制** 和 **填入对话框** 都使用修改后的内容。回填只准备草稿，不会自动发送。
@@ -229,7 +227,9 @@ node panel-setup.mjs install
 node panel-setup.mjs status
 ```
 
-打开新会话，发送「打开 Prompt Lens 面板」。会话面板中的 AI 调用和草稿回填取决于客户端能力。密钥请在本机智能面板设置。[查看会话面板说明](docs/panel.md#在-codex-会话里打开)
+**想在左侧看到 Prompt Lens？** 注册后，在 Windows 菜单选 `11`，或运行 `node panel-setup.mjs sidebar-on`。完全退出并重新打开 Codex。在支持 MCP Apps 入口的客户端，左侧主导航可以点开独立优化页，用于编辑和复制。要把结果填进正在写的消息，请在对应会话的右侧面板中选择 **Prompt Lens**。菜单 `10` 查看配置，`12` 关闭左侧入口。
+
+加载入口不会自动优化或抢占屏幕。若看不到入口，可在已安装聊天技能的新会话中发送 `$prompt-lens 打开面板`。会话面板中的 AI 调用和草稿回填取决于客户端能力。密钥请在本机智能面板设置。[查看会话面板说明](docs/panel.md#在-codex-会话里打开)
 
 ## 常见问题
 
@@ -258,7 +258,7 @@ node panel-setup.mjs status
 <summary><strong>如何升级或卸载？</strong></summary>
 
 - 使用离线网页时，重新下载并打开最新版 `Prompt-Lens.html`。使用本机智能面板时，解压新版并运行新版启动脚本，打开新显示的地址。
-- 更新聊天技能到 v2.4.2 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
+- 更新聊天技能到 v2.5.0 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
 - 已注册会话面板时，运行 `node panel-setup.mjs install` 更新注册副本，再打开新会话。
 - 要移除会话面板，选菜单 `6` 或运行 `node panel-setup.mjs remove`。要卸载技能，选菜单 `7` 或运行 `node setup.mjs uninstall`。两者可分别移除。
 

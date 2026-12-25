@@ -317,7 +317,7 @@ async function checkLoopback(browser) {
 const draftCapabilities = {message:{text:{}}, experimental:{'openai/message':{}}};
 async function simulatedHost(browser, {
   capabilities = {message:{text:{}}}, version = '26.1218.6710', ai = false, configured = false,
-  holdDraft = false
+  holdDraft = false, home = false
 }) {
   const page = await isolatedPage(browser);
   await page.setContent('<iframe sandbox="allow-scripts" width="590" height="400"></iframe>');
@@ -352,7 +352,8 @@ async function simulatedHost(browser, {
       }
     });
     frame.srcdoc = html;
-  }, {html, capabilities, version, ai, configured, holdDraft});
+  }, {html:home ? html.replace('<html ', '<html data-entry="global" ') : html,
+    capabilities, version, ai, configured, holdDraft});
   await page.waitForFunction(() => window.ready);
   const view = page.frameLocator('iframe');
   const click = id => view.locator(id).click();
@@ -432,6 +433,31 @@ async function checkDraftInsertion(browser, edit) {
   assert.deepEqual(received[0]._meta['openai/message'], {target:'active', send:false});
   assert.deepEqual(received[0].content, [{type:'text', text:edit ? prompt : '直接执行：\n' + prompt}]);
   assert.equal(await page.evaluate(() => window.calls.length), 0);
+  await page.close();
+}
+
+async function checkGlobalHome(browser) {
+  const {page,view,click,getCall,succeed} = await simulatedHost(browser, {
+    home:true, ai:true, capabilities:draftCapabilities
+  });
+  await checkEditor(view);
+  assert.equal(await page.evaluate(() => window.calls.length),0);
+  await click('#sample');
+  await click('#optimize');
+  const call = await getCall(0);
+  await succeed(call,'整理会议记录，仅列出明确的决定。');
+  await view.locator('#prompt').waitFor();
+  assert.ok(await view.locator('#prompt').isEditable());
+  assert.ok(await view.locator('#copyResult').isVisible());
+  assert.ok(await view.locator('#adopt').isHidden());
+  assert.ok(await view.locator('#skip').isHidden());
+  assert.ok(await view.locator('#optimize').isEnabled());
+  assert.deepEqual(await page.evaluate(() => window.received),[]);
+  await click('#clearResult');
+  await click('#sample');
+  await click('#deep');
+  await view.locator('#confirm[open]').waitFor();
+  assert.ok(await view.locator('#openBtn').isHidden());
   await page.close();
 }
 
@@ -625,6 +651,7 @@ if (require.main === module) (async () => {
     await checkDraftInsertion(browser, false);
     await checkDraftInsertion(browser, true);
     await checkAI(browser);
+    await checkGlobalHome(browser);
     await checkApiHost(browser);
     assert.deepEqual(errors, []);
     console.log('PASS offline, loopback, in-place generation and revision, single tailored prompt, copy, edits, 10 viewports, MCP drafts, simulated Codex AI, cancellation, retry, feedback and explicit fallback.');

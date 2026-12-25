@@ -1,9 +1,16 @@
 ---
 name: prompt-lens
-description: "Preview one goal-focused prompt before acting. Use for explicit prompt refinement or active Prompt Lens routing. 只展示一份定向提示词，等待用户明确确认。"
+description: "Preview one goal-focused prompt before acting. Use for explicit prompt refinement, opening the Prompt Lens panel, or active Prompt Lens routing. 只展示一份定向提示词，等待用户明确确认。"
 ---
 
 # 让你的 Codex 也拥有内置的优化提示词 Skill
+
+## 打开面板
+
+用户明确要求“打开 Prompt Lens 面板”或“$prompt-lens 打开面板”时，只打开界面，不生成预览、不执行任务、不调用模型优化。优先调用本地 `open_prompt_lens` 工具，传入空对象。若用户指定本机智能面板、宿主没有这个工具或用户反馈面板未显示，使用已注册面板的本机启动脚本。
+
+- 解析 `$CODEX_HOME/prompt-lens/ui/mcp/launch.mjs`，未设置 CODEX_HOME 时使用 `~/.codex`。用 Node.js 在后台启动该脚本，参数 `--no-open`，工作目录放在安装目录之外。若没有安装脚本，说明需要完整包注册面板，或直接运行完整包中的「启动智能面板.cmd」。
+- 仅采用该进程本次输出的 `http://127.0.0.1:端口/`。若有 `open_in_codex`，以 browser 目标在当前会话右侧打开该网址，否则提供可点击的本机链接。不要复用上次启动的临时端口，也不要在聊天中索取密钥。
 
 ## 1. 确定本轮用途
 

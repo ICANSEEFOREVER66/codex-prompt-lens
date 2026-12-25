@@ -1,4 +1,4 @@
-# Prompt Lens 2.4.2 面板
+# Prompt Lens 2.5.0 面板
 
 Prompt Lens 把你的需求整理成一份 **定向版** 提示词。首页的简介下方列出三个操作步骤，右上角的 **使用说明** 提供详细指引和常见问题解答。
 
@@ -87,7 +87,7 @@ Windows 下，访问 DeepSeek 官方地址时会沿用系统代理或直连规�
 
 ## 在 Codex 会话里打开
 
-首次注册或从 1.1、2.0、2.1、2.2.0、2.2.1、2.2.2、2.3.0、2.3.1、2.4.0 或 2.4.1 升级到 2.4.2 时，使用相同的安装命令。准备好 Node.js 和 Codex CLI 后，Windows 可双击 `Prompt-Lens.cmd` 选择 `5`，也可以在项目根目录运行下列命令。
+首次注册或从 1.1、2.0、2.1、2.2.0、2.2.1、2.2.2、2.3.0、2.3.1、2.4.0、2.4.1 或 2.4.2 升级到 2.5.0 时，使用相同的安装命令。准备好 Node.js 和 Codex CLI 后，Windows 可双击 `Prompt-Lens.cmd` 选择 `5`，也可以在项目根目录运行下列命令。
 
 ```sh
 node panel-setup.mjs install
@@ -95,6 +95,25 @@ node panel-setup.mjs status
 ```
 
 该方式会在 `$CODEX_HOME/prompt-lens/ui/` 放置可独立运行的副本，通过官方 CLI 注册。修改注册前会备份已有 `config.toml`。更新时会检查清单和文件摘要，保留旧版副本。移动原始项目不会影响它。默认配置目录为 `~/.codex`。检测到其他同名服务时会停止。新会话仍无入口时请重启客户端。
+
+### 随 Codex 加载入口
+
+注册后，默认保留会话入口。要同时使用左侧入口，双击 Windows 的 `Prompt-Lens.cmd`，选 `11`。也可以在项目目录运行下面的命令。
+
+```sh
+node panel-setup.mjs sidebar-on
+node panel-setup.mjs status
+```
+
+完全退出并重新打开 Codex。支持 [MCP Apps 扩展](https://developers.openai.com/plugins/build/extensions)的客户端会在发现工具时读取入口。是否显示入口及其位置由客户端决定，加载时不会自动展开页面、启动网页服务或发起优化。
+
+- **左侧主导航**　选择 Prompt Lens 打开独立页面。它有独立的对话上下文，生成后可复制到任意会话。
+- **右侧会话面板**　在目标对话中选择 Prompt Lens，支持草稿回填的客户端可以点「填入对话框」。
+- **没有入口**　安装聊天技能后，在新会话发送 `$prompt-lens 打开面板`。若仅收到文字，可以明确要求「用本机智能面板在当前会话右侧打开」。本机网址为临时地址，请使用本次启动的链接。
+
+菜单选 `10` 查看入口设置。选 `12` 或运行 `node panel-setup.mjs sidebar-off` 只关闭左侧入口。设置文件 `$CODEX_HOME/prompt-lens/sidebar.enabled` 随升级保留。切换设置不影响技能的主动或被动模式，不写全局指令。
+
+### 连接检查
 
 1. 在支持[会话入口](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#thread-entrypoint)的桌面客户端中选择 **Prompt Lens**。找不到入口时，可发送「请调用 `open_prompt_lens` 打开提示词面板」。该工具只打开面板。
 2. 如果只看到文字，先用 `/mcp` 检查连接。CLI、IDE 和桌面版可以共享同一主机上的 MCP 配置，显示交互面板还需要客户端支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)。
@@ -211,7 +230,7 @@ codex mcp remove prompt-lens
 ## 接口和数据边界
 
 - [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行，不监听端口。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
-- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v10.html`。`resources/read` 仅接受该 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
+- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v11.html`。开启左侧入口还会提供 `open_prompt_lens_home` 和 `ui://prompt-lens/home-v11.html`，仅供应用打开。`resources/read` 只接受当前声明的 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
 - `api_status` 和 `optimize_prompt` 都使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这两个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
 - `api_status` 接受空对象 `{}`，只提供配置状态、地址、模型、是否有密钥、默认引擎标志、存储说明及 `editable: false`。不能返回密钥或修改设置。
 - `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。默认使用 Codex AI，自定义 API 另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。

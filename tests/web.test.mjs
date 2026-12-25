@@ -245,6 +245,10 @@ test('rejects malformed, compressed and oversized JSON, including chunked upload
   assert.equal(Buffer.byteLength(atLimit), limit);
   checkError(await app.post({ body: atLimit + ' ' }), 413);
   checkError(await app.post({ body: [atLimit, ' '] }), 413);
+  // Extra chunks in flight must not hide the 413 behind a socket reset.
+  checkError(await app.post({ body: [atLimit, ' ', atLimit] }), 413);
+  // Even a client that never finishes its advertised body gets a bounded reply.
+  checkError(await app.post({ body: 'x', headers: { 'content-length': limit + 1 } }), 413);
   assert.equal(calls, 0);
   assert.equal((await app.post({ body: atLimit })).status, 200);
   assert.equal(calls, 1);

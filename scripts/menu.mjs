@@ -18,7 +18,11 @@ try {
   3  设置默认优化方向         4  检查技能状态
   5  注册会话面板             6  移除会话面板
   7  卸载技能                 8  启动智能面板
-  9  编辑全局提示词           0  退出
+  9  编辑全局提示词          10  查看侧栏入口状态
+ 11  开启左侧入口            12  关闭左侧入口
+  0  退出
+
+  左侧入口随 Codex 加载，点击后打开。右侧会话入口独立保留。
 `);
     const option = (await reader.question('请选择数字并按回车 > ')).trim();
     if (option === '0' || !option) break;
@@ -36,6 +40,9 @@ try {
     else if (option === '5') panel('install');
     else if (option === '6') panel('remove');
     else if (option === '7') skill('uninstall');
+    else if (option === '10') panel('status');
+    else if (option === '11') panel('sidebar-on');
+    else if (option === '12') panel('sidebar-off');
     else if (option === '8') { reader.close(); call('mcp/launch.mjs'); break; }
   }
 } finally { reader.close(); }

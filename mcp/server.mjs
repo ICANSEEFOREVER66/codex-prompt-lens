@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local MCP Apps transport. Only an explicit optimize_prompt call runs the model.
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { stdin, stdout } from 'node:process';
 import { optimize, inputSchema } from './optimizer.mjs';
 
@@ -9,13 +9,27 @@ const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.4.2' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.5.0' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v10.html';
+const uri = 'ui://prompt-lens/panel-v11.html';
 const mimeType = 'text/html;profile=mcp-app';
 const resource = { uri, mimeType, name: 'prompt-lens-panel', title: 'Prompt Lens' };
+// Only the installed copy has a sidebar preference. Check it once per MCP
+// connection, without loading the API settings or starting a web server.
+function showHome() {
+  if (!import.meta.url.endsWith('/prompt-lens/ui/mcp/server.mjs')) return false;
+  try {
+    const file = new URL('../../sidebar.enabled', import.meta.url);
+    const stat = lstatSync(file);
+    const marker = 'prompt-lens:global-v1\n';
+    return stat.isFile() && stat.nlink === 1 && stat.size === marker.length &&
+      readFileSync(file, 'utf8') === marker;
+  } catch { return false; }
+}
+const icon = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjMTE2OTVCIi8+CjxnIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiPgo8Y2lyY2xlIGN4PSIyNyIgY3k9IjMwIiByPSIxNCIvPjxwYXRoIGQ9Ik0zNyA0MCA0OSA1Mk0yMSAyN2gxMm0tMTIgNmg3Ii8+CjwvZz48cGF0aCBmaWxsPSIjRDhGNTk0IiBkPSJNNDYgN3ExIDEwIDEwIDExLTkgMS0xMCAxMS0xLTEwLTEwLTExIDktMSAxMC0xMSIvPjwvc3ZnPgo=';
 const tool = {
+  icons: [{ src:icon, mimeType:'image/svg+xml' }],
   name: 'open_prompt_lens',
   title: 'Prompt Lens',
   description: '仅在用户要求打开 Prompt Lens 提示词面板时调用。无参数，不读取或提交草稿。',
@@ -52,6 +66,20 @@ const statusTool = {
   annotations: tool.annotations,
   _meta: { ui: { visibility: ['app'] } }
 };
+// The global page has its own chat context. Give it a distinct resource
+// so it cannot accidentally append to the wrong conversation.
+const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v11.html' };
+const homeTool = {
+  ...tool, name:'open_prompt_lens_home', description:'从主导航打开独立的 Prompt Lens 工作区。',
+  _meta: {
+    ui: { resourceUri: homePage.uri, visibility: ['app'] },
+    'openai/ui': { entrypoints: [{type:'global'}] }
+  }
+};
+const tools = [tool, optimizeTool, statusTool];
+const resources = [resource];
+if (showHome()) { tools.push(homeTool); resources.push(homePage); }
+
 const metadata = {
   ui: {
     csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
@@ -237,21 +265,24 @@ function handle(message) {
     case 'resources/list':
     case 'resources/templates/list':
       if (params.cursor !== undefined) return invalid('Unknown cursor');
-      if (method === 'tools/list') return complete({ tools: [tool, optimizeTool, statusTool] }, true);
-      if (method === 'resources/list') return complete({ resources: [resource] }, true);
+      if (method === 'tools/list') return complete({ tools }, true);
+      if (method === 'resources/list') return complete({ resources }, true);
       return complete({ resourceTemplates: [] }, true);
     case 'resources/read': {
       if (typeof params.uri !== 'string') return invalid();
-      if (params.uri !== uri) return failure(id, isModern ? -32602 : -32002, 'Resource not found');
+      const page = resources.find(item => params.uri === item.uri);
+      if (!page) return failure(id, isModern ? -32602 : -32002, 'Resource not found');
       try {
-        const text = readFileSync(panel, 'utf8');
-        return complete({ contents: [{ uri, mimeType, text, _meta: metadata }] }, true);
+        const html = readFileSync(panel, 'utf8');
+        const text = page === homePage ? html.replace('<html ', '<html data-entry="global" ') : html;
+        if (page === homePage && text === html) throw Error('Missing entry marker');
+        return complete({ contents: [{ uri: page.uri, mimeType, text, _meta: metadata }] }, true);
       } catch {
         return failure(id, -32603, 'Cannot read the bundled panel/index.html');
       }
     }
     case 'tools/call': {
-      if (![tool.name, optimizeTool.name, statusTool.name].includes(params.name)) return invalid('Unknown tool');
+      if (!tools.some(item => item.name === params.name)) return invalid('Unknown tool');
       const { arguments: args = {} } = params;
       if (!record(args)) return invalid();
       if (params.name === optimizeTool.name) return begin(id, args, complete);
@@ -264,6 +295,7 @@ function handle(message) {
       const now = Math.floor(performance.now() / 1000);
       if (now !== second) { second = now; opens = 0; }
       if (++opens > 30) return complete(textResult('打开次数过多，请稍后重试。', true));
+      if (params.name === homeTool.name) return complete(textResult('在左侧入口生成和复制提示词。要填入当前草稿，请从目标会话打开 Prompt Lens。'));
       return complete(textResult('请在 Prompt Lens 面板中输入需求。若未显示面板，请运行项目里的「启动智能面板.cmd」或 node mcp/launch.mjs。仅用本地规则可打开 panel/index.html。'));
     }
     default:

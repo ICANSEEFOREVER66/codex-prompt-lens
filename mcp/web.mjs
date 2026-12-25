@@ -109,7 +109,20 @@ export async function startServer({
     if (!contentType.test(single(req, 'content-type') ?? '') || req.headers['content-encoding']) {
       return reject(415, '请使用 UTF-8 JSON。');
     }
-    const tooLarge = () => reject(413, '请求内容超过 512 KiB。');
+    const tooLarge = () => {
+      const respond = () => reject(413, '请求内容超过 512 KiB。');
+      if (req.complete || req.destroyed) return respond();
+      // Closing while the client is still writing can reset the connection on
+      // Windows. Discard in-flight bytes without buffering or waiting indefinitely.
+      const deadline = setTimeout(finish, 250).unref();
+      function finish() {
+        clearTimeout(deadline);
+        req.off('end', finish);
+        respond();
+      }
+      req.once('end', finish);
+      req.resume();
+    };
     if (Number(req.headers['content-length']) > limit) return tooLarge();
     if (active) return reject(429, isDraft ? '已有操作正在进行，请先检查当前草稿。' : '已有操作正在进行，请稍后重试。');
 
@@ -133,9 +146,11 @@ export async function startServer({
       let size = 0;
       for await (const part of req.iterator({ destroyOnReturn: false })) {
         size += part.length;
-        if (size > limit) return tooLarge();
+        if (size > limit) break;
         chunks.push(part);
       }
+      // Let the iterator remove its readable listener before resuming the stream.
+      if (size > limit) return tooLarge();
       let args;
       try {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size));

@@ -5,6 +5,11 @@
   const engine = $('engine'), strength = $('strength'), feedback = $('feedback');
   const preview = $('confirm'), draft = $('draft'), status = $('status');
   const framed = parent !== window;
+  const homePage = document.documentElement.dataset.entry === 'global';
+  if (homePage) {
+    document.title = 'Prompt Lens';
+    document.querySelector('.lead p').textContent = '优化后可直接复制。要填入对话框，请在目标会话右侧打开 Prompt Lens。';
+  }
   const aiReady = () => !!globalThis.LensAI?.available?.();
   const localPanel = !framed && location.protocol === 'http:' && location.hostname === '127.0.0.1';
   const apiDialog = $('apiDialog'), endpoint = $('apiEndpoint'), model = $('apiModel'), apiKey = $('apiKey');
@@ -461,6 +466,7 @@
   function resultHint() {
     if (!resultText.value.trim()) return '输入新需求，再点「一键优化」。';
     if (resultText.value.length > maxResult) return '内容超过 30000 字符，可复制全文或精简后再使用。';
+    if (homePage) return '修改后复制到需要的对话。';
     if (framed && !hostReady) return '当前客户端不支持回填，请直接修改后复制。';
     if (!directDraft()) return '可直接修改。预填新会话会通过桌面链接传递文字，敏感内容请复制。';
     if (lastInserted === payload()) return '已填入，请检查草稿后手动发送。';
@@ -468,7 +474,7 @@
   }
   function updateTarget() {
     const ready = directDraft();
-    const unavailable = framed && !ready;
+    const unavailable = homePage || (framed && !ready);
     const inserting = !!pending;
     const shown = round > 0 && !job;
     const empty = !shown || !resultText.value.trim();
@@ -489,6 +495,7 @@
     $('cancel').disabled = inserting || !!job;
     $('refine').disabled = inserting || invalid;
     // The Windows focus check requires an enabled button during insertion.
+    button.hidden = homePage;
     button.disabled = invalid || unavailable || filled;
     button.textContent = inserting && shown ? '填入中…' : filled ? '已填入' : ready || framed ? '填入对话框' : '预填新会话';
     button.setAttribute('aria-busy', String(inserting));
@@ -499,7 +506,7 @@
     $('openBtn').disabled = inserting && !localFill;
     $('openBtn').setAttribute('aria-disabled',String(inserting));
     $('openBtn').textContent = ready ? '填入对话框' : '预填新会话';
-    $('destNote').textContent = localFill ? '在 Codex 右侧面板中填入当前输入框，已有文字会保留。请自行检查并发送。' : !framed ? '预填会通过桌面链接传递文字。长文本、敏感内容或当前会话请使用复制。'
+    $('destNote').textContent = homePage ? '请复制到目标对话。' : localFill ? '在 Codex 右侧面板中填入当前输入框，已有文字会保留。请自行检查并发送。' : !framed ? '预填会通过桌面链接传递文字。长文本、敏感内容或当前会话请使用复制。'
       : hostReady ? '仅新版客户端支持追加而不发送。旧版或版本不明时请复制。' : '当前宿主未声明草稿功能，请复制并自行粘贴。';
   }
   function deep() {
@@ -537,7 +544,7 @@
     window.location.href = link;
   }
   function openDraft(event) {
-    if (!event.isTrusted || pending) return;
+    if (!event.isTrusted || pending || homePage) return;
     const text = draft.value;
     if (!text.trim()) { status.textContent = '请先填写文字。'; return; }
     if (localFill) return fillLocal(text, status);
@@ -596,7 +603,7 @@
       if (msg.id === 1 && msg.result && origin === null) {
         origin = event.origin;
         const caps = msg.result.hostCapabilities;
-        hostReady = draftHost(msg.result);
+        hostReady = !homePage && draftHost(msg.result);
         globalThis.LensAI?.connect?.(caps, origin);
         post({ method: 'ui/notifications/initialized', params: {} });
         initialized();
@@ -611,7 +618,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.4.2'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.5.0'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }

@@ -1,6 +1,6 @@
 {
   "name": "codex-prompt-lens",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "description": "Preview and refine a single tailored prompt before Codex acts.",
   "private": true,
   "type": "module",

@@ -17,10 +17,11 @@ const codexOnly = [...legacy, 'mcp/optimizer.mjs', 'mcp/output-schema.json', 'mc
 const v220 = [...codexOnly, 'mcp/direct.mjs', 'mcp/settings.mjs', 'mcp/api-cli.mjs'];
 const v221 = [...v220, 'mcp/transport.mjs']; // Shared by 2.2.1 and 2.2.2.
 const files = [...v221, 'mcp/draft.mjs'];
-const panelUri = 'ui://prompt-lens/panel-v10.html';
-const currentVersion = '2.4.2';
+const panelUri = 'ui://prompt-lens/panel-v11.html';
+const currentVersion = '2.5.0';
 const panelVersions = [
   [panelUri, currentVersion],
+  ['ui://prompt-lens/panel-v10.html', '2.4.2'],
   ['ui://prompt-lens/panel-v9.html', '2.4.1'],
   ['ui://prompt-lens/panel-v8.html', '2.4.0'],
   ['ui://prompt-lens/panel-v7.html', '2.3.1'],
@@ -32,6 +33,16 @@ const cli = process.platform === 'win32' ? 'codex.exe' : 'codex';
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 function fail(message) { throw new Error(message); }
+// Keep the user's opt-in outside the versioned panel, alongside other preferences.
+const sidebar = join(base, 'sidebar.enabled');
+const marker = 'prompt-lens:global-v1\n';
+function sidebarEnabled() {
+  const info = stat(sidebar);
+  if (!info) return false;
+  if (!info.isFile() || info.nlink !== 1 || info.size !== marker.length || fs.readFileSync(sidebar,'utf8') !== marker)
+    fail('侧栏设置文件不是 Prompt Lens 创建的，已保留原文件。');
+  return true;
+}
 function installedPanel() {
   const info = stat(manifest);
   if (!info) return null;
@@ -96,8 +107,8 @@ function backup() {
   console.log('已备份', target);
 }
 function main(op) {
-  if (!['install','status','remove'].includes(op)) {
-    console.log('node panel-setup.mjs install | status | remove');
+  if (!['install','status','remove','sidebar-on','sidebar-off'].includes(op)) {
+    console.log('node panel-setup.mjs install | status | sidebar-on | sidebar-off | remove');
     return;
   }
   for (const path of [home, base, join(base, 'backups'), dir, join(dir, 'mcp'), join(dir, 'panel')]) {
@@ -111,9 +122,21 @@ function main(op) {
   const existing = run('get');
   if (existing && !owned(existing)) fail('存在其他同名服务，拒绝覆盖。请核对 codex mcp get prompt-lens');
   if (!previous && (existing || stat(dir))) fail('现有目录或注册项缺少安装记录，不覆盖。');
+  if (op === 'sidebar-on' || op === 'sidebar-off') {
+    if (!existing?.enabled || previous?.version !== currentVersion)
+      fail('请先运行 node panel-setup.mjs install 安装或更新面板。');
+    const enabled = sidebarEnabled();
+    if (!enabled && op === 'sidebar-on') fs.writeFileSync(sidebar, marker, { flag:'wx', mode:0o600 });
+    if (enabled && op === 'sidebar-off') fs.unlinkSync(sidebar);
+    console.log(sidebarEnabled() ? '左侧主导航入口已开启。' : '左侧主导航入口已关闭。',
+      '右侧会话入口保留。请完全退出并重新打开 Codex 以刷新入口。');
+    return;
+  }
   if (op === 'status') {
     if (!existing || !existing.enabled) return fail('会话面板未注册或已禁用。');
     console.log('已注册并启用', name, 'v' + previous.version, '\n' + server);
+    if (previous.version === currentVersion)
+      console.log('右侧会话入口 已开启 · 左侧主导航入口 ' + (sidebarEnabled() ? '已开启' : '已关闭') + '（显示取决于客户端支持）');
     if (previous.version !== currentVersion) console.log('运行 node panel-setup.mjs install 升级至 v' + currentVersion + '。');
     return;
   }
