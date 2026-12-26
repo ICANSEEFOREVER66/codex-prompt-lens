@@ -9,10 +9,10 @@ const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.6.0' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.0' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v12.html';
+const uri = 'ui://prompt-lens/panel-v13.html';
 const mimeType = 'text/html;profile=mcp-app';
 const resource = { uri, mimeType, name: 'prompt-lens-panel', title: 'Prompt Lens' };
 // Only the installed copy has a sidebar preference. Check it once per MCP
@@ -69,7 +69,7 @@ const statusTool = {
 };
 // The global page has its own chat context. Give it a distinct resource
 // so it cannot accidentally append to the wrong conversation.
-const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v12.html' };
+const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v13.html' };
 const homeTool = {
   ...tool, name:'open_prompt_lens_home', description:'从主导航打开独立的 Prompt Lens 工作区。',
   _meta: {
@@ -347,7 +347,7 @@ function handle(message) {
       if (now !== second) { second = now; opens = 0; }
       if (++opens > 30) return complete(textResult('打开次数过多，请稍后重试。', true));
       if (params.name === homeTool.name) return complete(textResult('在左侧入口生成和复制提示词。要填入当前草稿，请从目标会话打开 Prompt Lens。'));
-      return complete(textResult('请在 Prompt Lens 面板中输入需求。若未显示面板，请运行项目里的「启动智能面板.cmd」或 node mcp/launch.mjs。仅用本地规则可打开 panel/index.html。'));
+      return complete(textResult('请在 Prompt Lens 面板中输入需求。若未显示面板，请运行项目里的「启动智能面板.cmd」或 node mcp/launch.mjs。首次使用请点「配置 API」，panel/index.html 仅提供接入说明。'));
     }
     default:
       return failure(id, -32601, 'Method not found');

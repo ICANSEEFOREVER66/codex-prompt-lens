@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 
-export const currentVersion = '2.6.0';
+export const currentVersion = '2.7.0';
 const releases = 'https://api.github.com/repos/ICANSEEFOREVER66/codex-prompt-lens/releases';
 const storage = new Set(['https://release-assets.githubusercontent.com', 'https://objects.githubusercontent.com']);
 const maxBytes = 2 * 1024 * 1024;

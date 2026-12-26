@@ -9,14 +9,14 @@ async function checkSlot(view, active) {
   const card = view.locator('#composer .editor');
   const busy = active === '#busy';
   assert.ok(await card.isVisible());
-  assert.equal(await view.locator('#steps,#refineTarget,.lead p,option[value=ai]').count(),0);
+  assert.equal(await view.locator('#steps,#refineTarget,.lead p,#engine,#apiDefault,#defaultApi,#fallbackLocal,option[value=ai],option[value=local]').count(),0);
   assert.equal(await card.locator('#beforeTitle').textContent(),'修改前');
   assert.equal(await card.locator('#resultTitle').textContent(),'修改后');
   assert.ok(await card.locator('.before #original').isVisible());
   assert.equal(await card.locator('.afterEdit #prompt').isVisible(),!busy);
   assert.equal(await card.locator('.afterEdit #busy').isVisible(),busy);
   assert.equal(await card.locator('#original').isEditable(),!busy);
-  for (const id of ['#controls', '#engine', '#direction', '#optimize', '#copyResult']) {
+  for (const id of ['#controls', '#strength', '#direction', '#optimize', '#copyResult']) {
     assert.ok(await card.locator(id).isVisible(), id + ' visible during ' + active);
   }
   assert.ok(await card.evaluate(editor => {
@@ -35,7 +35,7 @@ async function checkGenerating(view, {text, feedback}, streaming = false) {
   assert.ok(await busy.locator(streaming ? '#streamText' : '.orbit').isVisible());
   assert.equal(await view.locator('#original').inputValue(), text);
   assert.ok(await view.locator('#stop').isEnabled());
-  for (const id of ['#engine', '#direction', '#adopt', '#copyResult']) {
+  for (const id of ['#strength', '#direction', '#adopt', '#copyResult']) {
     assert.ok(await view.locator(id).isDisabled(), id + ' must be disabled while generating');
   }
   const revising = feedback !== undefined;
@@ -63,12 +63,9 @@ async function checkSingle(view, directDraft = false) {
   assert.ok(await copy.isVisible() && await copy.isEnabled());
   assert.equal(await view.locator('#skip').isVisible(), supported);
   assert.ok(await view.locator('.textSlot #results textarea#prompt').isEditable());
-  const model = await view.locator('#engine').inputValue() !== 'local';
-  assert.equal(await view.locator('#nextRound').isVisible(), model);
-  if (model) {
-    assert.ok(await view.locator('#feedback').isEditable());
-    assert.ok(await view.locator('#refine').isEnabled());
-  }
+  assert.ok(await view.locator('#nextRound').isVisible());
+  assert.ok(await view.locator('#feedback').isEditable());
+  assert.ok(await view.locator('#refine').isEnabled());
 }
 
 async function checkEditor(view) {
@@ -79,7 +76,7 @@ async function checkEditor(view) {
   assert.ok(await view.locator('#copyResult').isDisabled());
   assert.ok(await view.locator('#adopt').isDisabled());
   assert.ok(!await view.locator('#nextRound').isVisible());
-  for (const id of ['#engine', '#direction']) assert.ok(await view.locator(id).isEnabled());
+  for (const id of ['#strength', '#direction']) assert.ok(await view.locator(id).isEnabled());
 }
 
 // A textarea exposes its value, not text nodes. Check its first line before any scroll or input.
@@ -106,11 +103,12 @@ async function checkFirstLine(view, label, directDraft = false) {
 const errors=[];
 const html = fs.readFileSync(new URL(target), 'utf8');
 
-async function isolatedPage(browser) {
+async function isolatedPage(browser, allowedURL) {
   const page = await browser.newPage({viewport:{width:1140,height:920}, serviceWorkers:'block'});
   page.setDefaultTimeout(5000);
   page.on('pageerror', e => errors.push(String(e)));
   await page.route(/^https?:/i, route => {
+    if (allowedURL && new URL(route.request().url()).origin === new URL(allowedURL).origin) return route.continue();
     errors.push('Unexpected request outside test host');
     return route.abort();
   });
@@ -118,16 +116,50 @@ async function isolatedPage(browser) {
 }
 
 async function standalone(browser) {
-  const page = await isolatedPage(browser);
+  const file = await isolatedPage(browser);
+  await file.goto(target);
+  await file.locator('#onboarding').waitFor();
+  assert.match(await file.locator('#onboarding').innerText(), /启动智能面板|完整包/);
+  assert.ok(await file.locator('#launchGuide').isVisible());
+  assert.ok(await file.locator('#apiShortcut').isHidden());
+  assert.ok(await file.locator('#apiSettings').isHidden());
+  assert.ok(await file.locator('#composer').isHidden());
+  assert.ok(await file.locator('#apiFields').isHidden());
+  assert.equal(await file.locator('input[type=password]:visible').count(), 0);
+  assert.doesNotMatch(await file.locator('body').innerText(),/本地规则|Codex AI/);
+  await file.close();
+}
+
+// Exercise the configured UI using a local mock with an old, non-default API flag.
+async function compare(browser) {
+  const {startServer} = await import('../mcp/web.mjs');
+  const {createSettings} = await import('../mcp/settings.mjs');
+  const store = createSettings({persistent:false});
+  await store.save({endpoint:'http://127.0.0.1:5133', model:'preview-only', key:'', defaultApi:false});
+  const app = await startServer({
+    updater:{automatic:()=>false}, draftWriter:null, store,
+    apiRunner:async ({text, custom, direction}) => ({prompt:[custom,text].filter(Boolean).join(' '), direction})
+  });
+  const page = await isolatedPage(browser, app.url);
+  try {
+    await compareScenarios(page,app.url);
+  } finally {
+    await app.close();
+    await page.close();
+  }
+}
+
+async function compareScenarios(page,url) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {value:{
       writeText: async value => { window.copied = value; }
     }});
   });
-  await page.goto(target);
+  await page.goto(url);
+  await page.locator('#modelName').filter({hasText:'preview-only'}).waitFor();
   await checkEditor(page);
-  assert.equal(await page.inputValue('#engine'), 'local');
-  assert.equal(await page.inputValue('#direction'), 'balanced');
+  assert.ok(await page.locator('#onboarding').isHidden());
+  assert.equal(await page.inputValue('#direction'), 'auto');
   assert.equal(await page.inputValue('#strength'), 'standard');
   await page.click('#optimize');
   assert.match(await page.textContent('#notice'), /输入/);
@@ -135,20 +167,19 @@ async function standalone(browser) {
   const sample = await page.inputValue('#original');
   await page.click('#info');
   assert.ok(await page.isVisible('#about[open]'));
-  assert.match(await page.textContent('#helpEngine'), /离线网页.*本地规则/);
+  assert.match(await page.textContent('#about'),/API/);
+  assert.match(await page.textContent('#about'),/密钥/);
   assert.match(await page.textContent('#helpResult'), /直接修改.*复制/);
-  await page.getByText('如何连接 DeepSeek 或其他 API？', {exact:true}).click();
-  assert.match(await page.textContent('#about details[open]'), /保存并使用/);
+  assert.match(await page.textContent('#about'),/保存/);
   await page.keyboard.press('Escape');
   assert.equal(await page.inputValue('#original'), sample);
   assert.ok(await page.locator('#info').evaluate(el => document.activeElement === el));
   await page.click('#optimize');
-  await checkFirstLine(page, 'offline file');
-  assert.ok(!await page.isVisible('#nextRound'));
+  await checkFirstLine(page, 'API comparison');
+  assert.ok(await page.isVisible('#nextRound'));
   await page.click('#clearResult');
-  assert.equal(await page.inputValue('#engine'), 'local');
-  assert.equal(await page.inputValue('#direction'), 'balanced');
-  assert.ok(!await page.isVisible('#strengthField'));
+  assert.equal(await page.inputValue('#direction'), 'auto');
+  assert.ok(await page.isVisible('#strength'));
   await page.press('#original','Control+Enter');
   await checkFirstLine(page, 'keyboard');
   const prompt = await page.inputValue('#prompt');
@@ -221,24 +252,22 @@ async function standalone(browser) {
   }
   await page.fill('#original','请帮我修复登录问题。');
   await page.click('#optimize');
+  await checkFirstLine(page, 'fresh run');
   await page.fill('#prompt','请帮我写一段介绍。');
   await page.click('#optimize');
+  await page.waitForFunction(()=>document.getElementById('prompt').value.includes('登录问题'));
   const independent = await page.inputValue('#prompt');
   assert.ok(!independent.includes('写一段介绍') && independent.includes('登录问题'));
   await page.fill('#original','新的原文');
   await checkEditor(page);
   await page.click('#optimize');
+  await checkFirstLine(page, 'changed original');
   assert.ok((await page.inputValue('#prompt')).includes('新的原文'));
   await page.click('#clearResult');
   await checkEditor(page);
   assert.equal(await page.inputValue('#original'),'新的原文');
-  await page.selectOption('#engine','api');
   await page.click('#optimize');
-  assert.match(await page.textContent('#apiGuide'), /启动智能面板/);
-  assert.ok(await page.isHidden('#apiFields'));
-  await page.click('#apiClose');
-  await page.selectOption('#engine','local');
-  await page.click('#optimize');
+  await checkFirstLine(page, 'clear both');
   await page.click('#clear');
   await checkEditor(page);
   assert.equal(await page.inputValue('#original'),'');
@@ -258,7 +287,6 @@ async function standalone(browser) {
   await checkFirstLine(page, 'revised');
   assert.ok((await page.inputValue('#prompt')).includes('新需求'));
   assert.ok(!(await page.inputValue('#prompt')).includes(task));
-  await page.close();
 }
 
 // The real loopback server and browser transport are used with an isolated runner.
@@ -274,7 +302,7 @@ async function checkLoopback(browser) {
     automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
     async check({force}){
       actions.push(force?'check':'poll');
-      return {current:'2.6.0',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+      return {current:'2.7.0',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
     },
     async install({version}){
       actions.push(version);
@@ -327,11 +355,10 @@ async function checkLoopback(browser) {
     await page.click('#clearResult');
     await app.close();
     await page.click('#optimize');
-    await page.waitForSelector('#fallbackLocal');
+    await page.waitForSelector('#noticeBox');
     assert.match(await page.textContent('#notice'), /重新运行/);
     assert.equal(await page.inputValue('#original'), text);
-    await page.click('#fallbackLocal');
-    await checkFirstLine(page, 'loopback explicit fallback');
+    await checkEditor(page);
     assert.equal(sent.length,2);
   } finally {
     await app.close();
@@ -374,12 +401,13 @@ async function simulatedHost(browser, {
         if (params.name==='lens_updates') {
           window.updateCalls ??= [];
           window.updateCalls.push(params.arguments);
-          return respond({structuredContent:{current:'2.6.0',auto:true}});
+          return respond({structuredContent:{current:'2.7.0',auto:true}});
         }
         if (params.name==='open_lens_settings') {
           return respond({structuredContent:{url:window.mockUrl || 'http://127.0.0.1:5151/#api'}});
         }
         if (params.name==='api_status') {
+          if(window.justConfigured) configured=true;
           respond({structuredContent:{configured,endpoint:configured?'https://api.deepseek.com/chat/completions':'',
             model:configured?(window.mockModel || 'deepseek-flash'):'',defaultApi:configured,editable:false,hasKey:configured,storage:''}});
           return;
@@ -417,24 +445,24 @@ async function simulatedHost(browser, {
 }
 
 async function checkDraftFallback(browser, options) {
-  const {page, view, click} = await simulatedHost(browser, options);
-  await view.locator('#engine').selectOption('local');
+  const {page, view, click, getCall, succeed} = await simulatedHost(browser, {...options,ai:true});
   await click('#sample');
   await click('#optimize');
-  await checkFirstLine(view, 'MCP frame without AI');
+  await succeed(await getCall(0),'整理会议记录。');
+  await checkFirstLine(view, 'MCP frame without draft support');
   assert.ok(await view.locator('#adopt').isDisabled());
   assert.match(await view.locator('#resultMessage').textContent(), /不支持回填/);
   assert.equal(await view.locator('dialog[open]').count(), 0);
   assert.deepEqual(await page.evaluate(() => window.received), []);
-  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  assert.equal(await page.evaluate(() => window.calls.length), 1);
   await page.close();
 }
 
 async function checkDraftInsertion(browser, edit) {
-  const {page, view, click} = await simulatedHost(browser, {capabilities:draftCapabilities, holdDraft:!edit});
-  await view.locator('#engine').selectOption('local');
+  const {page, view, click, getCall, succeed} = await simulatedHost(browser, {capabilities:draftCapabilities, holdDraft:!edit, ai:true});
   await click('#sample');
   await click('#optimize');
+  await succeed(await getCall(0),'整理会议记录。');
   await checkFirstLine(view, 'MCP draft insertion', true);
   let prompt = await view.locator('#prompt').inputValue();
   assert.deepEqual(await page.evaluate(() => window.received), []);
@@ -470,7 +498,7 @@ async function checkDraftInsertion(browser, edit) {
   assert.equal(received[0].role, 'user');
   assert.deepEqual(received[0]._meta['openai/message'], {target:'active', send:false});
   assert.deepEqual(received[0].content, [{type:'text', text:edit ? prompt : '直接执行：\n' + prompt}]);
-  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  assert.equal(await page.evaluate(() => window.calls.length), 1);
   await page.close();
 }
 
@@ -499,13 +527,44 @@ async function checkGlobalHome(browser) {
   await page.close();
 }
 
+async function checkMcpOnboarding(browser) {
+  const {page,view,click,getCall,succeed}=await simulatedHost(browser,{ai:true,configured:false});
+  await view.locator('#onboarding').waitFor();
+  assert.match(await view.locator('#onboarding').innerText(),/接入你的 API/);
+  assert.equal(await view.locator('#onboarding li:visible').count(),3);
+  assert.match(await view.locator('#apiShortcut').innerText(),/配置 API/);
+  await click('#sample');
+  const original=await view.locator('#original').inputValue();
+  await click('#apiShortcut');
+  await page.waitForFunction(()=>window.openedLink==='http://127.0.0.1:5151/#api');
+  assert.ok(await view.locator('#apiDialog').isVisible());
+  assert.ok(await view.locator('#apiKey').isHidden());
+  assert.equal(await page.evaluate(()=>window.calls.length),0);
+  await page.evaluate(()=>{window.justConfigured=true;});
+  await click('#apiRefresh');
+  await view.locator('#modelName').filter({hasText:'deepseek-flash'}).waitFor();
+  assert.ok(await view.locator('#onboarding').isHidden());
+  await click('#apiClose');
+  assert.equal(await view.locator('#original').inputValue(),original);
+  assert.equal(await page.evaluate(()=>window.calls.length),0);
+  await click('#optimize');
+  const first=await getCall(0);
+  assert.equal(first.arguments.text,original);
+  assert.equal(first.arguments.engine,'api');
+  assert.equal(first.arguments.apiModel,'deepseek-flash');
+  assert.ok(!('key' in first.arguments));
+  await succeed(first,'本轮结果');
+  await checkFirstLine(view,'first API after onboarding');
+  await page.close();
+}
+
 async function checkApiHost(browser) {
   const {page, view, click, getCall, succeed, cancelled, fail} = await simulatedHost(browser, {ai:true,configured:true});
   await page.waitForFunction(()=>window.updateCalls?.length===2);
   assert.deepEqual(await page.evaluate(()=>window.updateCalls),[{op:'status'},{op:'poll'}]);
-  await view.getByText('API 已配置',{exact:true}).waitFor({state:'visible'});
+  await view.locator('#modelName').filter({hasText:'deepseek-flash'}).waitFor();
   assert.doesNotMatch(await view.locator('main').innerText(), /api\.deepseek\.com/);
-  assert.equal(await view.locator('#engine').inputValue(),'api');
+  assert.ok(await view.locator('#onboarding').isHidden());
   await click('#apiSettings');
   assert.ok(!await view.locator('#apiKey').isVisible());
   assert.ok(!await view.locator('#apiSave').isVisible());
@@ -555,8 +614,9 @@ async function checkApiHost(browser) {
   await view.locator('#prompt:not([readonly])').waitFor();
   await view.locator('#feedback').fill('旧服务的反馈不应带入新服务。');
   await page.evaluate(()=>{window.mockModel='modified-model';});
-  await click('#apiSettings');
-  await view.getByText(/modified-model/).waitFor();
+  await click('#modelBadge');
+  await view.locator('#apiTarget').filter({hasText:'modified-model'}).waitFor();
+  assert.equal(await view.locator('#modelName').innerText(),'modified-model');
   await click('#apiClose');
   await checkEditor(view);
   assert.equal(await view.locator('#feedback').inputValue(),'');
@@ -579,18 +639,18 @@ async function checkAI(browser) {
   await checkEditor(view);
   await fill('#original', task);
   await click('#info');
-  assert.match(await text('#helpEngine'), /智能识别/);
+  assert.match(await text('#about'), /API/);
   assert.match(await text('#helpResult'), /填入对话框/);
   await click('#about .close');
   assert.equal(await input('#original'), task);
-  assert.equal(await input('#engine'), 'api');
+  assert.match(await text('#modelName'), /deepseek-flash/);
   assert.equal(await input('#direction'), 'auto');
   assert.equal(await input('#strength'), 'standard');
   assert.ok(await view.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await page.evaluate(() => window.calls.length), 0);
   const positions = () => view.locator('.editor').evaluate(editor => {
     const origin = editor.getBoundingClientRect();
-    return ['.textSlot', '#controls', '#engine', '#direction', '#strength'].map(selector => {
+    return ['.textSlot', '#controls', '#strength', '#direction'].map(selector => {
       const box = editor.querySelector(selector).getBoundingClientRect();
       return [Math.round(box.left - origin.left), Math.round(box.top - origin.top)];
     });
@@ -679,16 +739,20 @@ async function checkAI(browser) {
   assert.equal(failed.arguments.strength, 'light');
   assert.equal(failed.arguments.previous, undefined);
   await fail(failed);
-  await visible('#fallbackLocal');
+  await visible('#noticeBox');
   await checkEditor(view);
-  assert.equal(await input('#engine'), 'api');
+  assert.match(await text('#modelName'), /deepseek-flash/);
   assert.equal(await input('#original'), task);
   assert.equal(await input('#custom'), '保留技术名词');
-  await click('#fallbackLocal');
-  await checkFirstLine(view, 'AI error with explicit local fallback', true);
-  assert.ok((await input('#prompt')).includes('保留技术名词'));
+  assert.match(await text('#notice'),/模拟生成失败/);
   assert.ok(!await view.locator('#nextRound').isVisible());
   assert.equal(await page.evaluate(() => window.calls.length), 6);
+  await click('#optimize');
+  const final = await getCall(6);
+  assert.deepEqual(final.arguments, failed.arguments);
+  await succeed(final,'请保留技术名词。');
+  await checkFirstLine(view,'custom retry',true);
+  assert.equal(await input('#prompt'),'请保留技术名词。');
   assert.deepEqual(await page.evaluate(() => window.received), []);
   await page.close();
 }
@@ -698,6 +762,7 @@ if (require.main === module) (async () => {
   const browser = await chromium.launch({headless:true});
   try {
     await standalone(browser);
+    await compare(browser);
     await checkLoopback(browser);
     await checkDraftFallback(browser, {version:'1.0', capabilities:draftCapabilities});
     await checkDraftFallback(browser, {});
@@ -708,9 +773,10 @@ if (require.main === module) (async () => {
     await checkDraftInsertion(browser, true);
     await checkAI(browser);
     await checkGlobalHome(browser);
+    await checkMcpOnboarding(browser);
     await checkApiHost(browser);
     assert.deepEqual(errors, []);
-    console.log('PASS offline, loopback, in-place generation and revision, single tailored prompt, copy, edits, 10 viewports, MCP drafts, simulated API, cancellation, retry, feedback and explicit fallback.');
+    console.log('PASS file launch guide, API-only loopback, in-place generation and revision, single tailored prompt, copy, edits, 10 viewports, MCP drafts, simulated API, cancellation, retry, feedback and retry without fallback.');
   } finally {
     await browser.close();
   }

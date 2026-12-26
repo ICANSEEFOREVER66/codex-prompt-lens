@@ -51,7 +51,6 @@ h1,h2,p,pre{margin:0}
 h1{font:700 clamp(26px,4vw,38px)/1.25 "Songti SC","STZhongsong","SimSun",serif;letter-spacing:.02em}
 h2{font-size:20px}
 .lead{margin:clamp(12px,2.6vw,26px) 0}
-.motif{width:124px;height:54px;stroke:#74a690}
 .walkthrough{list-style:none;padding:0}
 .walkthrough li::before{
   display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
@@ -121,10 +120,9 @@ textarea::placeholder,input::placeholder{color:var(--placeholder);opacity:1}
 #customBox{font-size:14px;margin-bottom:18px}
 #customBox input{width:100%;padding:9px;border:1px solid var(--rule);border-radius:8px;margin-top:5px;background:var(--white)}
 .actions{
-  display:grid;align-items:end;grid-template-columns:1.12fr 1.12fr .8fr;
+  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));
   border-top:1px solid var(--rule);padding-top:13px;gap:11px
 }
-.actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
 .select{position:relative;display:block;min-width:0;color:var(--muted);font-size:12px;font-weight:500}
 .select::after{
   content:"";position:absolute;bottom:20px;right:13px;width:6px;height:6px;
@@ -155,15 +153,12 @@ select option{background:var(--white);color:var(--ink)}
 .editor select:disabled,.editor input:disabled,#feedback:disabled{opacity:.78;cursor:default;-webkit-text-fill-color:currentColor}
 select:disabled:hover{box-shadow:none}
 .after{margin:9px 3px}
-.hintGroup{min-width:0;overflow-wrap:anywhere}
-#apiShortcut{display:inline;padding:0;margin-left:7px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.after button,#refine,#fallbackLocal{flex:none}
+.after button,#refine{flex:none}
 .after svg{width:15px}
 #hint{text-align:center;margin-top:16px}
 kbd{display:inline-block;padding:1px 6px;margin:0 3px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;font:12px/1.5 "Segoe UI",sans-serif}
 #noticeBox{color:var(--alert);background:var(--tint);padding:10px 14px;justify-content:space-between;border-radius:10px;font-size:14px;margin:12px 0 0;scroll-margin:12px}
 #notice,#refineNotice,#status{overflow-wrap:anywhere}
-#fallbackLocal{font-size:13px;padding:8px 12px}
 .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;margin:12px 2px 0;font-size:12px;color:var(--muted)}
 #timing{font-variant-numeric:tabular-nums}
 .resultFoot{margin:10px 2px}
@@ -248,7 +243,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 @media(max-width:620px){
   header{height:61px;gap:14px}
   .brand{font-size:20px}.brand svg{width:30px;height:30px}
-  .motif,#hint{display:none}
+  #hint{display:none}
   .lead{margin:14px 0}
   .before,.afterEdit,dialog{padding:13px 15px}
   .tools{gap:13px}
@@ -293,7 +288,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
   body{padding-bottom:5px}
   header{height:46px}
   .lead{margin:8px 0}
-  .motif,#hint{display:none}
+  #hint{display:none}
   .lead h1{font-size:22px}
   .before,.afterEdit{padding:10px 13px}
   .textSlot{margin:8px 0}
@@ -310,3 +305,53 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .choice{border-color:#4f7666}
 }
 @media(prefers-reduced-motion:reduce){.orbit::before,.orbit::after,#apiTest[aria-busy=true]::before{animation:none}button{transition:none}}
+
+#modelBadge{font:600 13px/1.45 "Segoe UI",sans-serif;color:var(--green);max-width:50%;gap:7px;
+  background:var(--wash);border:1px solid var(--rule);padding:6px 10px 6px 13px;border-radius:20px}
+#modelBadge::before{content:"";width:7px;height:7px;flex:none;background:#48ad83;border-radius:50%}
+#modelName{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#modelBadge svg{width:14px;height:14px}
+#modelBadge:hover{border-color:var(--focus)}
+#editorFoot{justify-content:flex-end}
+#onboarding{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:17px 24px;
+  background:linear-gradient(119deg,#113f36,#13574a);color:#f3fff8;position:relative;isolation:isolate;
+  padding:23px 26px 22px;border-radius:19px;overflow:hidden;margin:22px 0}
+#onboarding::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  right:-42px;top:-181px;width:320px;height:360px;transform:rotate(35deg);
+  background:repeating-radial-gradient(ellipse,#b0ffdc1a 0 1px,transparent 1.7px 16px)}
+#onboarding h2{font-size:24px;line-height:1.4;font-weight:650}
+#onboarding p{font-size:14px;color:#c8ded5;line-height:1.6;overflow-wrap:anywhere}
+#welcomeNote{margin-top:4px}
+#apiShortcut{color:#153d2c;background:var(--accent);padding:11px 20px;gap:9px;font-weight:700}
+#apiShortcut:hover{background:#eaffba}
+#apiShortcut svg{color:inherit;stroke-width:2}
+#launchGuide{grid-column:1/-1}
+#launchGuide a{display:inline-block;color:#ddfbab;text-underline-offset:4px;margin-top:10px}
+#launchGuide code{color:white}
+.connectSteps{counter-reset:connect;list-style:none;padding:16px 0 0;margin:0;grid-column:1/-1;display:grid;
+  grid-template-columns:1fr 1fr 1.18fr;border-top:1px solid #def9df38;gap:14px}
+.connectSteps li{display:grid;align-content:start;grid-template-columns:26px 1fr;gap:2px 10px;font-size:14px}
+.connectSteps li::before{counter-increment:connect;content:counter(connect);display:grid;place-items:center;
+  width:25px;height:25px;grid-row:1/3;background:#caefac1c;border-radius:50%;color:#dbf7a7;font:600 14px "Segoe UI",sans-serif}
+.connectSteps span{color:#c8ded5;font-size:13px}
+#onboarding:not([hidden]) + #composer .lead{display:none}
+@media(max-width:760px){
+  #onboarding{gap:12px;padding:16px 17px;margin:14px 0}
+  #onboarding h2{font-size:20px}
+  #onboarding p{font-size:13px}
+  #welcomeNote{max-width:340px}
+  #apiShortcut{padding:10px 15px}
+  .connectSteps{grid-template-columns:1fr;gap:8px;padding-top:13px}
+  .connectSteps li{grid-template-columns:22px 1fr;column-gap:8px}
+  .connectSteps li::before{width:21px;height:21px;font-size:12px}
+}
+@media(max-width:550px){
+  #onboarding{grid-template-columns:1fr}
+  #apiShortcut{grid-row:3}
+  .connectSteps li{display:flex;font-size:13px;align-items:flex-start;flex-wrap:wrap;gap:0 8px}
+  .connectSteps li b{display:none}
+  .connectSteps span{flex:1;color:#edf9ed}
+  #modelBadge{padding:6px 8px;gap:5px;font-size:12px;max-width:47%}
+  .lead h1{font-size:clamp(20px,6vw,26px)}
+}
+@media(prefers-color-scheme:dark){#onboarding{background:linear-gradient(112deg,#1d3b34,#1d4c41);border:1px solid #406155}}

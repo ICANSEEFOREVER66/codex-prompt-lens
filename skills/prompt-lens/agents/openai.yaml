@@ -1,7 +1,7 @@
 interface:
   display_name: "让你的 Codex 也拥有内置的优化提示词 Skill"
-  short_description: "按你的全局提示词优化需求，预览一份定向版，再由你选择采用、再改或取消"
-  default_prompt: "用 $prompt-lens 优化以下需求，只展示一份定向提示词，等我确认后再执行。"
+  short_description: "通过你接入的 API 优化需求，发送前确认，预览后自行决定是否采用"
+  default_prompt: "用 $prompt-lens 优化以下需求。请先核对目标服务和模型，等我同意后发送，再展示一份结果供我确认。"
   icon_small: "./assets/lens.svg"
   icon_large: "./assets/lens.svg"
   brand_color: "#11695B"

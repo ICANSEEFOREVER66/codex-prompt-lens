@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const server = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const filename = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v12.html';
+const uri = 'ui://prompt-lens/panel-v13.html';
 const name = 'open_prompt_lens';
 const optimizeName = 'optimize_prompt';
 const statusName = 'api_status';
@@ -51,7 +51,7 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.deepEqual(init.capabilities, { resources: {}, tools: {} });
   assert.deepEqual(ping, {});
   assert.equal(list.tools.length, 5);
-  assert.equal(init.serverInfo.version, '2.6.0');
+  assert.equal(init.serverInfo.version, '2.7.0');
   const tool = list.tools[0];
   assert.equal(tool.name, name);
   assert.equal(tool.annotations.readOnlyHint, true);

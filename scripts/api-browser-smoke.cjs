@@ -98,7 +98,7 @@ async function run(page, app, stub, store) {
     assert.equal(await text('#streamText'), first);
     assert.equal(await page.locator('#streamText *').count(), 0);
     assert.match(await text('#busyFirst'), /首字/);
-    assert.equal(await value('#engine'), 'api');
+    assert.match(await text('#modelName'), /another-model/);
     assert.equal(await value('#direction'), 'faithful');
     assert.equal(await value('#strength'), 'light');
     await fits(page, revising ? 'live revision' : 'live stream');
@@ -107,11 +107,22 @@ async function run(page, app, stub, store) {
     value: { writeText: async value => { window.lastCopy = value; } }
   }));
   await page.goto(app.url);
-  await click('#apiSettings');
-  await visible('#apiFields');
+  await visible('#onboarding');
+  assert.match(await text('#onboarding'), /接入你的 API/);
+  assert.match(await text('#apiShortcut'), /配置 API/);
+  assert.equal(await page.locator('#engine,#apiDefault,#defaultApi,#fallbackLocal').count(),0);
   assert.equal(await value('#original'), '');
-  assert.equal(await value('#engine'), 'api');
-  assert.ok(await page.isChecked('#apiDefault'));
+  await checkEditor(page);
+  await page.setViewportSize({width:320,height:650});
+  await fits(page,'API onboarding');
+  await page.fill('#original',original);
+  await click('#optimize');
+  await visible('#apiFields');
+  assert.equal(stub.calls.length,0);
+  await click('#apiClose');
+  assert.equal(await value('#original'),original);
+  await click('#apiShortcut');
+  await visible('#apiFields');
   assert.equal(await value('#apiEndpoint'), 'https://api.deepseek.com');
   assert.equal(await value('#apiModel'), 'deepseek-flash');
   assert.equal(await page.getAttribute('#apiKey', 'type'), 'password');
@@ -124,20 +135,21 @@ async function run(page, app, stub, store) {
   await page.fill('#apiEndpoint', endpoint);
   await page.fill('#apiModel', 'test-model');
   await page.fill('#apiKey', dummyKey);
-  await page.check('#apiDefault');
   await save();
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('#engine').value === 'api');
+  await page.locator('#modelName').filter({hasText:'test-model'}).waitFor();
+  assert.ok(await page.isHidden('#onboarding'));
   await click('#apiSettings');
   await click('#apiChange');
   await visible('#apiFields');
   assert.equal(await value('#apiKey'), '');
-  assert.ok(await page.isChecked('#apiDefault'));
+  assert.equal((await store.getSettings()).defaultApi,true);
   assert.match(await text('#apiStatus'), /已保存/);
   assert.ok(!await page.isVisible('#apiTestRow'), 'a saved loopback provider is not DeepSeek');
   await page.fill('#apiModel', 'another-model');
   await save(); // A blank key for the same address must retain the previous credential.
-  assert.ok(!(await text('#engineHint')).includes(new URL(endpoint).host));
+  assert.ok(!(await page.locator('main').innerText()).includes(new URL(endpoint).host));
+  assert.match(await text('#modelName'),/another-model/);
   await click('#apiSettings');
   assert.ok((await text('#apiTarget')).includes(new URL(endpoint).host));
   assert.ok((await text('#apiTarget')).includes('another-model'));
@@ -215,17 +227,15 @@ async function run(page, app, stub, store) {
   await click('#apiClear');
   await click('#accept');
   await hidden('#apiDialog');
-  assert.equal(await value('#engine'), 'local');
+  await visible('#onboarding');
   assert.equal((await store.getSettings()).configured, false);
   assert.equal(await value('#original'), original);
-  await page.selectOption('#engine', 'api');
   await click('#apiShortcut');
   await visible('#apiFields');
   assert.equal(await value('#apiEndpoint'), 'https://api.deepseek.com');
   assert.equal(await value('#apiKey'), '');
   await page.fill('#apiEndpoint', endpoint);
   await page.fill('#apiModel', 'without-auth');
-  await page.uncheck('#apiDefault');
   await save();
   await click('#optimize');
   await visible('#prompt:not([readonly])');
@@ -234,19 +244,17 @@ async function run(page, app, stub, store) {
   await click('#clearResult');
   stub.mode = 'error';
   await click('#optimize');
-  await visible('#fallbackLocal');
+  await visible('#noticeBox');
   await checkEditor(page);
-  assert.equal(await value('#engine'), 'api');
+  assert.match(await text('#modelName'), /without-auth/);
   assert.equal(await value('#original'), original);
   assert.ok(!(await page.content()).includes(providerDetail));
-  await click('#fallbackLocal');
-  await visible('#prompt:not([readonly])');
-  await checkSingle(page);
-  assert.equal(await value('#engine'), 'local');
+  assert.equal(await page.locator('#fallbackLocal').count(),0);
+  assert.equal(await value('#prompt'),'');
   assert.ok(!await page.isVisible('#nextRound'));
   await page.reload();
-  await page.waitForFunction(() => !document.querySelector('#optimize').disabled);
-  assert.equal(await value('#engine'), 'local');
+  await page.locator('#modelName').filter({hasText:'without-auth'}).waitFor();
+  assert.ok(await page.isHidden('#onboarding'));
   assert.equal(stub.calls.length, 7);
   assert.ok(stub.calls.every(c => !c.leaked));
   assert.ok(!stub.failed);
@@ -284,14 +292,13 @@ async function checkConnectionButton(page, store, probe) {
   await page.fill('#apiEndpoint', 'https://api.deepseek.com');
   await page.fill('#apiModel', model);
   await page.fill('#apiKey', dummyKey);
-  await page.check('#apiDefault');
   await page.click('#apiSave');
   await page.locator('#apiDialog').waitFor({ state: 'hidden' });
   const saved = await store.getSettings();
   assert.equal(saved.endpoint, endpoint);
   assert.ok(saved.hasKey && saved.defaultApi);
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('#engine').value === 'api');
+  await page.locator('#modelName').filter({hasText:model}).waitFor();
   await page.fill('#original', original);
   await page.click('#apiSettings');
   await page.locator('#apiTestRow').waitFor();
@@ -303,11 +310,10 @@ async function checkConnectionButton(page, store, probe) {
   await fits(page, 'DeepSeek connection settings');
 
   for (const [id, edit] of [['#apiEndpoint', 'https://api.deepseek.com/v1/chat/completions'],
-    ['#apiModel', 'deepseek-v4-pro'], ['#apiKey', 'unsaved-test-key'], ['#apiDefault', false]]) {
+    ['#apiModel', 'deepseek-v4-pro'], ['#apiKey', 'unsaved-test-key']]) {
     const field = page.locator(id);
-    const checkbox = id === '#apiDefault';
-    const current = checkbox ? await field.isChecked() : await field.inputValue();
-    const change = next => checkbox ? field.setChecked(next) : field.fill(next);
+    const current = await field.inputValue();
+    const change = next => field.fill(next);
     await change(edit);
     assert.ok(await button.isDisabled(), 'unsaved change to ' + id);
     assert.match(await page.textContent('#apiTestHint'), /保存/);
@@ -382,17 +388,20 @@ async function checkConnectionButton(page, store, probe) {
     await app.close();
     let latest, outcome = 'context';
     const fills = [];
-    app = await startServer({ updater:{automatic:()=>false}, store, draftWriter:async ({text,url}) => {
+    app = await startServer({ updater:{automatic:()=>false}, store,
+      apiRunner:async ()=>({prompt:result,direction:'auto'}), draftWriter:async ({text,url}) => {
       assert.equal(url, app.url);
       fills.push(text);
       if (outcome === 'hold') return new Promise(resolve => { latest = resolve; });
       return outcome;
     }});
     await page.goto(app.url);
-    await page.selectOption('#engine','local');
+    await page.locator('#modelName').filter({hasText:'deepseek-flash'}).waitFor();
     await page.click('#sample');
     await page.click('#optimize');
+    await page.locator('#prompt:not([readonly])').waitFor();
     const resultText = await page.inputValue('#prompt');
+    assert.equal(resultText,result);
     assert.equal(await page.textContent('#adopt'),'填入对话框');
     assert.equal(fills.length,0);
     await page.click('#adopt');
@@ -421,7 +430,7 @@ async function checkConnectionButton(page, store, probe) {
     assert.equal(fills[2],'已编辑');
     assert.equal(await page.url(),app.url);
     assert.equal(unexpected, false);
-    console.log('PASS API settings, masked key, defaults, simulated DeepSeek probes, Windows draft insertion and deduplication, loopback SSE, cancellation, edits, errors, local fallback and narrow screens.');
+    console.log('PASS API settings, masked key, defaults, simulated DeepSeek probes, Windows draft insertion and deduplication, loopback SSE, cancellation, edits, errors without fallback, onboarding and narrow screens.');
   } finally {
     probe.release();
     globalThis.fetch = fetchImpl;

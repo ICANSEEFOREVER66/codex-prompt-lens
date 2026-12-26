@@ -23,9 +23,23 @@
 <button id="info" class="plain" aria-haspopup="dialog" aria-controls="about" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></header>
 <main>
 <div id="updates"></div>
+<section id="onboarding" hidden aria-labelledby="welcomeTitle">
+<div class="connectCopy">
+<h2 id="welcomeTitle">接入你的 API</h2>
+<p id="welcomeNote">使用兼容 OpenAI Chat Completions 的服务。</p>
+</div>
+<button id="apiShortcut" class="primary" aria-haspopup="dialog" aria-controls="apiDialog">配置 API<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<div id="launchGuide" hidden><p>请先解压完整包，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。在打开的面板中点「配置 API」。</p>
+<a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/latest" target="_blank" rel="noopener noreferrer">获取完整安装包 ↗</a></div>
+<ol class="connectSteps">
+<li><b>填写服务地址</b><span>复制服务商提供的 API 地址。</span></li>
+<li><b>填写模型名称</b><span>填写控制台中的模型 ID。</span></li>
+<li><b>粘贴密钥</b><span>填好密钥，点「保存并使用」。</span></li>
+</ol>
+</section>
 <div id="composer">
 <div class="lead"><div><h1>优化提示词</h1></div>
-<svg class="motif" aria-hidden="true" viewBox="0 0 166 68"><g transform="translate(65 34) rotate(-22)" stroke-width="1"><ellipse rx="45" ry="22"/><ellipse cx="9" rx="42" ry="23"/><ellipse cx="18" rx="39" ry="24"/><ellipse cx="27" rx="36" ry="25"/><ellipse cx="36" rx="33" ry="26"/><ellipse cx="45" rx="30" ry="27"/></g><path fill="#156851" stroke="none" d="M141 20q0 15 15 15-15 1-15 15-1-14-15-15 14 0 15-15"/></svg>
+<button id="modelBadge" hidden aria-haspopup="dialog" aria-controls="apiDialog" title="查看和更改 API 设置"><span id="modelName"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
 <div class="editor">
 <section class="before" aria-labelledby="beforeTitle">
@@ -35,8 +49,6 @@
 </div>
 <div id="customBox" hidden><label for="custom">自定义方向</label><input id="custom" placeholder="例如，保留老师的语气，只整理分段和错别字" maxlength="1500"></div>
 <div id="controls" class="actions">
-<label class="select">优化引擎
-<select id="engine"><option value="api">自定义 API</option><option value="local">本地规则</option></select></label>
 <label class="select">优化方向
 <select id="direction"><option value="auto">智能识别</option><option value="balanced">通用</option><option value="code">编程开发</option><option value="writing">写作表达</option><option value="faithful">忠实整理</option><option value="custom">自定义</option></select></label>
 <label class="select" id="strengthField">优化强度
@@ -73,11 +85,8 @@
 </div>
 <div id="noticeBox" hidden>
 <span id="notice" role="alert"></span>
-<button class="choice" id="fallbackLocal" hidden>改用本地规则</button>
 </div>
-<div class="after" id="editorFoot"><div class="hintGroup"><span id="engineHint" role="status"></span>
-<button class="plain" id="apiShortcut" aria-haspopup="dialog" hidden>设置 API</button></div>
-<button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
+<div class="after" id="editorFoot"><button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
 <div id="hint"><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd> 快速优化</div>
 <div id="resultFoot" hidden>
 <label class="check" id="skipLabel"><input id="skip" type="checkbox" checked>填入时加上「直接执行：」，跳过本次预览</label>
@@ -102,7 +111,7 @@
 <p class="note" id="promptScope">保存后，聊天技能和自定义 API 都会采用这份优化偏好。本轮明确要求优先。不改变技能触发方式。</p>
 <div class="top"><label for="globalPrompt">默认优化要求</label><span id="promptCount">0 / 4000</span></div>
 <textarea id="globalPrompt" rows="8" maxlength="4000" aria-describedby="promptScope promptPrivacy" spellcheck="false"></textarea>
-<p id="promptPrivacy" class="note">优化时会将这段文字发给所选模型，请勿填写密钥或私人资料。本地规则不使用此设置。</p>
+<p id="promptPrivacy" class="note">优化时会将这段文字发给所选模型，请勿填写密钥或私人资料。</p>
 <div id="promptStatus" role="status"></div>
 <div class="bar"><button class="plain" id="promptReset">恢复默认</button><button class="primary" id="promptSave">保存</button></div>
 </dialog>
@@ -135,11 +144,10 @@
 <small id="apiEndpointHint">默认预填 DeepSeek。也可填写其他兼容 OpenAI 的服务地址或完整的 /chat/completions 地址。</small>
 <label for="apiModel">模型名称</label>
 <input id="apiModel" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="填写服务商提供的模型 ID">
+<small>在服务商控制台的模型列表中复制准确的模型 ID。</small>
 <label for="apiKey">API 密钥</label>
 <input id="apiKey" type="password" spellcheck="false" autocomplete="new-password" autocapitalize="off" aria-describedby="apiKeyHint">
 <small id="apiKeyHint"></small>
-<label class="check" for="apiDefault"><input type="checkbox" id="apiDefault" checked>优先使用自定义 API（推荐）</label>
-<small>取消勾选后，下次打开面板时默认使用本地规则。</small>
 </div>
 <p id="apiStorage" class="note"></p>
 <p id="apiError" role="alert" hidden></p>
@@ -160,30 +168,30 @@
 <div class="bar"><button class="choice close">取消</button><button id="accept" class="primary">继续</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
 <div class="top"><h2 id="aboutTitle">使用说明</h2><button class="plain close" autofocus>关闭</button></div>
-<p class="intro">Prompt Lens 帮你把想法写成一份可直接交给 AI 的提示词。面板只生成提示词，是否发送、何时执行都由你决定。</p>
+<h3>接入你的 API</h3>
+<p class="intro">在服务商控制台找到 API 地址和模型 ID，创建一把 API 密钥。打开「API 设置」，把这三项填到相应位置，点「保存并使用」。密钥只填在本机设置页，不要贴到聊天或需求框。</p>
+<p>如果从 Codex 侧栏跳到本机设置页，保存后回到侧栏点「刷新配置」。想换服务或模型时，点当前模型名称，再点「更改 API 设置」。</p>
+<h3>第一次优化</h3>
 <ol class="walkthrough">
 <li><strong>写下需求</strong><p>写清想做什么、需要保留什么。点「试用示例」可以从会议记录开始，再点一次可切换示例。</p></li>
 <li><strong>选择方向，点「一键优化」</strong><p id="helpEngine"></p><p>需要保留原话可选「忠实整理」。选「自定义」可以写下具体要求，例如“保留课堂问答，只改错别字”。</p></li>
 <li><strong>对照原文检查结果</strong><p id="helpResult"></p><p>「清空结果」保留原文。修改「修改前」的内容或点「清空」会清除旧结果。</p></li>
 </ol>
 <h3>常见问题</h3>
-<details><summary>优化引擎怎么选？</summary>
-<p><strong>自定义 API（推荐）</strong> 使用你选择的服务和模型，按服务商规则计费。本机智能面板支持流式预览，会话面板在生成结束后显示。轻度侧重润色，标准兼顾措辞和结构，深度会进一步梳理目标与限制。</p>
-<p><strong>本地规则</strong> 只在当前页面整理文字，无需联网。手动选择方向，不提供智能识别、强度或多轮修订。</p></details>
+<details><summary>点击优化后会发生什么？</summary><p>Prompt Lens 只调用你接入的 API，费用由服务商决定。本机智能面板可边生成边预览，会话面板在完成后显示结果。修改后的提示词由你决定是否发送给 Codex。</p></details>
 <details><summary>怎样修改全局提示词？</summary>
 <p>在本机智能面板点「全局提示词」，或在 Prompt-Lens.cmd 中选 9。修改预填内容后点「保存」。恢复时先点「恢复默认」再保存。面板与技能共享优化偏好，不会改变 Codex 全局指令。</p></details>
 <details><summary>如何连接 DeepSeek 或其他 API？</summary>
 <p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。已保存的配置可以点「更改 API 设置」修改。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
 <p>如果当前页面不能配置，请解压完整项目，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。密钥只填在设置页。</p></details>
 <details><summary>如何修改结果或停止生成？</summary>
-<p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
+<p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。你设置的 API 会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
 <p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>
 <details><summary>「复制技能请求」有什么用？</summary>
-<p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会结合会话内容生成提示词。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
+<p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会按你的授权调用已接入的 API。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
 </dialog>
-<script>/* ENGINE */</script>
 <script>/* AI */</script>
 <script>/* UI */</script>
 <script>/* PROMPT */</script>

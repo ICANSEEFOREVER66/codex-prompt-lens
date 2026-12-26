@@ -59,7 +59,6 @@ h1,h2,p,pre{margin:0}
 h1{font:700 clamp(26px,4vw,38px)/1.25 "Songti SC","STZhongsong","SimSun",serif;letter-spacing:.02em}
 h2{font-size:20px}
 .lead{margin:clamp(12px,2.6vw,26px) 0}
-.motif{width:124px;height:54px;stroke:#74a690}
 .walkthrough{list-style:none;padding:0}
 .walkthrough li::before{
   display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
@@ -129,10 +128,9 @@ textarea::placeholder,input::placeholder{color:var(--placeholder);opacity:1}
 #customBox{font-size:14px;margin-bottom:18px}
 #customBox input{width:100%;padding:9px;border:1px solid var(--rule);border-radius:8px;margin-top:5px;background:var(--white)}
 .actions{
-  display:grid;align-items:end;grid-template-columns:1.12fr 1.12fr .8fr;
+  display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));
   border-top:1px solid var(--rule);padding-top:13px;gap:11px
 }
-.actions.local{grid-template-columns:repeat(2,minmax(0,1fr))}
 .select{position:relative;display:block;min-width:0;color:var(--muted);font-size:12px;font-weight:500}
 .select::after{
   content:"";position:absolute;bottom:20px;right:13px;width:6px;height:6px;
@@ -163,15 +161,12 @@ select option{background:var(--white);color:var(--ink)}
 .editor select:disabled,.editor input:disabled,#feedback:disabled{opacity:.78;cursor:default;-webkit-text-fill-color:currentColor}
 select:disabled:hover{box-shadow:none}
 .after{margin:9px 3px}
-.hintGroup{min-width:0;overflow-wrap:anywhere}
-#apiShortcut{display:inline;padding:0;margin-left:7px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.after button,#refine,#fallbackLocal{flex:none}
+.after button,#refine{flex:none}
 .after svg{width:15px}
 #hint{text-align:center;margin-top:16px}
 kbd{display:inline-block;padding:1px 6px;margin:0 3px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;font:12px/1.5 "Segoe UI",sans-serif}
 #noticeBox{color:var(--alert);background:var(--tint);padding:10px 14px;justify-content:space-between;border-radius:10px;font-size:14px;margin:12px 0 0;scroll-margin:12px}
 #notice,#refineNotice,#status{overflow-wrap:anywhere}
-#fallbackLocal{font-size:13px;padding:8px 12px}
 .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;margin:12px 2px 0;font-size:12px;color:var(--muted)}
 #timing{font-variant-numeric:tabular-nums}
 .resultFoot{margin:10px 2px}
@@ -256,7 +251,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 @media(max-width:620px){
   header{height:61px;gap:14px}
   .brand{font-size:20px}.brand svg{width:30px;height:30px}
-  .motif,#hint{display:none}
+  #hint{display:none}
   .lead{margin:14px 0}
   .before,.afterEdit,dialog{padding:13px 15px}
   .tools{gap:13px}
@@ -301,7 +296,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
   body{padding-bottom:5px}
   header{height:46px}
   .lead{margin:8px 0}
-  .motif,#hint{display:none}
+  #hint{display:none}
   .lead h1{font-size:22px}
   .before,.afterEdit{padding:10px 13px}
   .textSlot{margin:8px 0}
@@ -318,6 +313,56 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .choice{border-color:#4f7666}
 }
 @media(prefers-reduced-motion:reduce){.orbit::before,.orbit::after,#apiTest[aria-busy=true]::before{animation:none}button{transition:none}}
+
+#modelBadge{font:600 13px/1.45 "Segoe UI",sans-serif;color:var(--green);max-width:50%;gap:7px;
+  background:var(--wash);border:1px solid var(--rule);padding:6px 10px 6px 13px;border-radius:20px}
+#modelBadge::before{content:"";width:7px;height:7px;flex:none;background:#48ad83;border-radius:50%}
+#modelName{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#modelBadge svg{width:14px;height:14px}
+#modelBadge:hover{border-color:var(--focus)}
+#editorFoot{justify-content:flex-end}
+#onboarding{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:17px 24px;
+  background:linear-gradient(119deg,#113f36,#13574a);color:#f3fff8;position:relative;isolation:isolate;
+  padding:23px 26px 22px;border-radius:19px;overflow:hidden;margin:22px 0}
+#onboarding::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+  right:-42px;top:-181px;width:320px;height:360px;transform:rotate(35deg);
+  background:repeating-radial-gradient(ellipse,#b0ffdc1a 0 1px,transparent 1.7px 16px)}
+#onboarding h2{font-size:24px;line-height:1.4;font-weight:650}
+#onboarding p{font-size:14px;color:#c8ded5;line-height:1.6;overflow-wrap:anywhere}
+#welcomeNote{margin-top:4px}
+#apiShortcut{color:#153d2c;background:var(--accent);padding:11px 20px;gap:9px;font-weight:700}
+#apiShortcut:hover{background:#eaffba}
+#apiShortcut svg{color:inherit;stroke-width:2}
+#launchGuide{grid-column:1/-1}
+#launchGuide a{display:inline-block;color:#ddfbab;text-underline-offset:4px;margin-top:10px}
+#launchGuide code{color:white}
+.connectSteps{counter-reset:connect;list-style:none;padding:16px 0 0;margin:0;grid-column:1/-1;display:grid;
+  grid-template-columns:1fr 1fr 1.18fr;border-top:1px solid #def9df38;gap:14px}
+.connectSteps li{display:grid;align-content:start;grid-template-columns:26px 1fr;gap:2px 10px;font-size:14px}
+.connectSteps li::before{counter-increment:connect;content:counter(connect);display:grid;place-items:center;
+  width:25px;height:25px;grid-row:1/3;background:#caefac1c;border-radius:50%;color:#dbf7a7;font:600 14px "Segoe UI",sans-serif}
+.connectSteps span{color:#c8ded5;font-size:13px}
+#onboarding:not([hidden]) + #composer .lead{display:none}
+@media(max-width:760px){
+  #onboarding{gap:12px;padding:16px 17px;margin:14px 0}
+  #onboarding h2{font-size:20px}
+  #onboarding p{font-size:13px}
+  #welcomeNote{max-width:340px}
+  #apiShortcut{padding:10px 15px}
+  .connectSteps{grid-template-columns:1fr;gap:8px;padding-top:13px}
+  .connectSteps li{grid-template-columns:22px 1fr;column-gap:8px}
+  .connectSteps li::before{width:21px;height:21px;font-size:12px}
+}
+@media(max-width:550px){
+  #onboarding{grid-template-columns:1fr}
+  #apiShortcut{grid-row:3}
+  .connectSteps li{display:flex;font-size:13px;align-items:flex-start;flex-wrap:wrap;gap:0 8px}
+  .connectSteps li b{display:none}
+  .connectSteps span{flex:1;color:#edf9ed}
+  #modelBadge{padding:6px 8px;gap:5px;font-size:12px;max-width:47%}
+  .lead h1{font-size:clamp(20px,6vw,26px)}
+}
+@media(prefers-color-scheme:dark){#onboarding{background:linear-gradient(112deg,#1d3b34,#1d4c41);border:1px solid #406155}}
 #updates:not([hidden]),.updateLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #updates:not([hidden]),.updateCard{border:1px solid var(--rule);background:var(--wash);border-radius:14px;padding:12px 15px;margin:14px 0}
 #updates span,.updateLine strong{flex:1 1 auto;font-size:14px}
@@ -341,9 +386,23 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <button id="info" class="plain" aria-haspopup="dialog" aria-controls="about" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></header>
 <main>
 <div id="updates"></div>
+<section id="onboarding" hidden aria-labelledby="welcomeTitle">
+<div class="connectCopy">
+<h2 id="welcomeTitle">接入你的 API</h2>
+<p id="welcomeNote">使用兼容 OpenAI Chat Completions 的服务。</p>
+</div>
+<button id="apiShortcut" class="primary" aria-haspopup="dialog" aria-controls="apiDialog">配置 API<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<div id="launchGuide" hidden><p>请先解压完整包，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。在打开的面板中点「配置 API」。</p>
+<a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/latest" target="_blank" rel="noopener noreferrer">获取完整安装包 ↗</a></div>
+<ol class="connectSteps">
+<li><b>填写服务地址</b><span>复制服务商提供的 API 地址。</span></li>
+<li><b>填写模型名称</b><span>填写控制台中的模型 ID。</span></li>
+<li><b>粘贴密钥</b><span>填好密钥，点「保存并使用」。</span></li>
+</ol>
+</section>
 <div id="composer">
 <div class="lead"><div><h1>优化提示词</h1></div>
-<svg class="motif" aria-hidden="true" viewBox="0 0 166 68"><g transform="translate(65 34) rotate(-22)" stroke-width="1"><ellipse rx="45" ry="22"/><ellipse cx="9" rx="42" ry="23"/><ellipse cx="18" rx="39" ry="24"/><ellipse cx="27" rx="36" ry="25"/><ellipse cx="36" rx="33" ry="26"/><ellipse cx="45" rx="30" ry="27"/></g><path fill="#156851" stroke="none" d="M141 20q0 15 15 15-15 1-15 15-1-14-15-15 14 0 15-15"/></svg>
+<button id="modelBadge" hidden aria-haspopup="dialog" aria-controls="apiDialog" title="查看和更改 API 设置"><span id="modelName"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
 <div class="editor">
 <section class="before" aria-labelledby="beforeTitle">
@@ -353,8 +412,6 @@ dialog p,dialog .note{display:block;margin-top:14px}
 </div>
 <div id="customBox" hidden><label for="custom">自定义方向</label><input id="custom" placeholder="例如，保留老师的语气，只整理分段和错别字" maxlength="1500"></div>
 <div id="controls" class="actions">
-<label class="select">优化引擎
-<select id="engine"><option value="api">自定义 API</option><option value="local">本地规则</option></select></label>
 <label class="select">优化方向
 <select id="direction"><option value="auto">智能识别</option><option value="balanced">通用</option><option value="code">编程开发</option><option value="writing">写作表达</option><option value="faithful">忠实整理</option><option value="custom">自定义</option></select></label>
 <label class="select" id="strengthField">优化强度
@@ -391,11 +448,8 @@ dialog p,dialog .note{display:block;margin-top:14px}
 </div>
 <div id="noticeBox" hidden>
 <span id="notice" role="alert"></span>
-<button class="choice" id="fallbackLocal" hidden>改用本地规则</button>
 </div>
-<div class="after" id="editorFoot"><div class="hintGroup"><span id="engineHint" role="status"></span>
-<button class="plain" id="apiShortcut" aria-haspopup="dialog" hidden>设置 API</button></div>
-<button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
+<div class="after" id="editorFoot"><button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
 <div id="hint"><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd> 快速优化</div>
 <div id="resultFoot" hidden>
 <label class="check" id="skipLabel"><input id="skip" type="checkbox" checked>填入时加上「直接执行：」，跳过本次预览</label>
@@ -420,7 +474,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <p class="note" id="promptScope">保存后，聊天技能和自定义 API 都会采用这份优化偏好。本轮明确要求优先。不改变技能触发方式。</p>
 <div class="top"><label for="globalPrompt">默认优化要求</label><span id="promptCount">0 / 4000</span></div>
 <textarea id="globalPrompt" rows="8" maxlength="4000" aria-describedby="promptScope promptPrivacy" spellcheck="false"></textarea>
-<p id="promptPrivacy" class="note">优化时会将这段文字发给所选模型，请勿填写密钥或私人资料。本地规则不使用此设置。</p>
+<p id="promptPrivacy" class="note">优化时会将这段文字发给所选模型，请勿填写密钥或私人资料。</p>
 <div id="promptStatus" role="status"></div>
 <div class="bar"><button class="plain" id="promptReset">恢复默认</button><button class="primary" id="promptSave">保存</button></div>
 </dialog>
@@ -453,11 +507,10 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <small id="apiEndpointHint">默认预填 DeepSeek。也可填写其他兼容 OpenAI 的服务地址或完整的 /chat/completions 地址。</small>
 <label for="apiModel">模型名称</label>
 <input id="apiModel" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="填写服务商提供的模型 ID">
+<small>在服务商控制台的模型列表中复制准确的模型 ID。</small>
 <label for="apiKey">API 密钥</label>
 <input id="apiKey" type="password" spellcheck="false" autocomplete="new-password" autocapitalize="off" aria-describedby="apiKeyHint">
 <small id="apiKeyHint"></small>
-<label class="check" for="apiDefault"><input type="checkbox" id="apiDefault" checked>优先使用自定义 API（推荐）</label>
-<small>取消勾选后，下次打开面板时默认使用本地规则。</small>
 </div>
 <p id="apiStorage" class="note"></p>
 <p id="apiError" role="alert" hidden></p>
@@ -478,74 +531,30 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <div class="bar"><button class="choice close">取消</button><button id="accept" class="primary">继续</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
 <div class="top"><h2 id="aboutTitle">使用说明</h2><button class="plain close" autofocus>关闭</button></div>
-<p class="intro">Prompt Lens 帮你把想法写成一份可直接交给 AI 的提示词。面板只生成提示词，是否发送、何时执行都由你决定。</p>
+<h3>接入你的 API</h3>
+<p class="intro">在服务商控制台找到 API 地址和模型 ID，创建一把 API 密钥。打开「API 设置」，把这三项填到相应位置，点「保存并使用」。密钥只填在本机设置页，不要贴到聊天或需求框。</p>
+<p>如果从 Codex 侧栏跳到本机设置页，保存后回到侧栏点「刷新配置」。想换服务或模型时，点当前模型名称，再点「更改 API 设置」。</p>
+<h3>第一次优化</h3>
 <ol class="walkthrough">
 <li><strong>写下需求</strong><p>写清想做什么、需要保留什么。点「试用示例」可以从会议记录开始，再点一次可切换示例。</p></li>
 <li><strong>选择方向，点「一键优化」</strong><p id="helpEngine"></p><p>需要保留原话可选「忠实整理」。选「自定义」可以写下具体要求，例如“保留课堂问答，只改错别字”。</p></li>
 <li><strong>对照原文检查结果</strong><p id="helpResult"></p><p>「清空结果」保留原文。修改「修改前」的内容或点「清空」会清除旧结果。</p></li>
 </ol>
 <h3>常见问题</h3>
-<details><summary>优化引擎怎么选？</summary>
-<p><strong>自定义 API（推荐）</strong> 使用你选择的服务和模型，按服务商规则计费。本机智能面板支持流式预览，会话面板在生成结束后显示。轻度侧重润色，标准兼顾措辞和结构，深度会进一步梳理目标与限制。</p>
-<p><strong>本地规则</strong> 只在当前页面整理文字，无需联网。手动选择方向，不提供智能识别、强度或多轮修订。</p></details>
+<details><summary>点击优化后会发生什么？</summary><p>Prompt Lens 只调用你接入的 API，费用由服务商决定。本机智能面板可边生成边预览，会话面板在完成后显示结果。修改后的提示词由你决定是否发送给 Codex。</p></details>
 <details><summary>怎样修改全局提示词？</summary>
 <p>在本机智能面板点「全局提示词」，或在 Prompt-Lens.cmd 中选 9。修改预填内容后点「保存」。恢复时先点「恢复默认」再保存。面板与技能共享优化偏好，不会改变 Codex 全局指令。</p></details>
 <details><summary>如何连接 DeepSeek 或其他 API？</summary>
 <p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。已保存的配置可以点「更改 API 设置」修改。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
 <p>如果当前页面不能配置，请解压完整项目，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。密钥只填在设置页。</p></details>
 <details><summary>如何修改结果或停止生成？</summary>
-<p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
+<p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。你设置的 API 会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
 <p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>
 <details><summary>「复制技能请求」有什么用？</summary>
-<p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会结合会话内容生成提示词。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
+<p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会按你的授权调用已接入的 API。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
 </dialog>
-<script>// No host dependencies. The browser bundle and Node tests use the same rules.
-;(() => {
-  'use strict';
-
-  const directions = {
-    balanced: '围绕原目标组织内容，遵守已给出的范围与格式，不把未说明的细节当作事实。',
-    code: '聚焦指定行为与边界，沿用项目已有约定，避免改动无关部分。',
-    writing: '紧扣主题，理顺段落和衔接，精简重复表达，保留指定的语气与读者定位。',
-    faithful: '只调整语序、分段、标点和错字。保留原意、术语、数字和说话人，不扩写，不附加说明。'
-  };
-
-  // Touch only a polite opening followed by a recognizable request verb.
-  const opening = /^(?:(?:您好|你好)[，,！!。][ \t]*)?(?:(?:我想)?请[你您]?(?:帮我|帮忙)?|麻烦[你您]?(?:帮我|帮忙)?|帮我|帮忙)[ \t]*(?=写|做|整理|总结|提取|提炼|生成|设计|修复|实现|开发|创建|修改|优化|检查|分析|解释|翻译|润色|校对|改写|对比|制作|编写|处理|列出|梳理)/u;
-  const verbatim = /原样(?:照抄|复制|输出|返回)|一字不改|逐字照抄|[?？]|^[\p{Script=Han}A-Za-z0-9_-]+[./\\]/u;
-  const plain = /^[\p{Script=Han}A-Za-z0-9 ，。；：、]+$/u;
-  const dependent = /如果|倘若|假如|除非|否则|当|例如|比如|举例|如下|原文|正文|素材|翻译|引用|：/u;
-  const boundary = /[，。；](?= *(?:要求|必须|请勿|不要|不得|不可|禁止|务必|仅限|只(?:用|能|保留|允许|输出)|不(?:超过|少于|允许|修改|改变)|保留|限制在|字数|输出格式))/u;
-
-  function optimize(text, direction = 'balanced', custom = '') {
-    if (typeof text !== 'string' || !text.trim()) throw new Error('请先输入原始需求。');
-    if (typeof direction !== 'string' || (direction !== 'custom' && !Object.hasOwn(directions, direction))) {
-      throw new Error('请选择有效的优化方向。');
-    }
-    const focus = direction === 'custom' ? custom : directions[direction];
-    if (typeof focus !== 'string' || !focus.trim()) throw new Error('请填写自定义优化方向。');
-
-    const exact = verbatim.test(text);
-    const draft = exact ? text : text.replace(opening, '请');
-    // Only split simple, independent clauses. Leave rich text and line endings intact.
-    const cut = !exact && plain.test(draft) && !dependent.test(draft) ? draft.search(boundary) : -1;
-    const guidance = '【处理方向】\n' + focus;
-    if (cut > 0) {
-      const goal = draft.slice(0, cut) + '。';
-      const limits = draft.slice(cut + 1).trimStart();
-      return {
-        prompt: '【任务目标】\n' + goal + '\n\n【原始约束】\n' + limits + '\n\n' + guidance,
-        direction
-      };
-    }
-    // Put source material last so a trailing code block cannot swallow the guidance.
-    return { prompt: guidance + '\n\n【目标与原始约束】\n' + draft, direction };
-  }
-
-  globalThis.PromptLens = { optimize };
-})();</script>
 <script>(() => {
   'use strict';
   const framed = parent !== window;
@@ -699,23 +708,24 @@ dialog p,dialog .note{display:block;margin-top:14px}
   'use strict';
   const $ = id => document.getElementById(id);
   const original = $('original'), direction = $('direction'), custom = $('custom');
-  const engine = $('engine'), strength = $('strength'), feedback = $('feedback');
+  const strength = $('strength'), feedback = $('feedback');
   const preview = $('confirm'), draft = $('draft'), status = $('status');
   const framed = parent !== window;
   const homePage = document.documentElement.dataset.entry === 'global';
   if (homePage) document.title = 'Prompt Lens';
   const aiReady = () => !!globalThis.LensAI?.available?.();
   const localPanel = !framed && location.protocol === 'http:' && location.hostname === '127.0.0.1';
-  if (!framed && !localPanel) engine.value = 'local';
+  const guideOnly = !framed && !localPanel;
   const apiDialog = $('apiDialog'), endpoint = $('apiEndpoint'), model = $('apiModel'), apiKey = $('apiKey');
   const activate = '请运行「启动智能面板.cmd」或 node mcp/launch.mjs，在本机智能面板中配置 API。';
-  let config = null, reading = null, settingsBusy = false, readFailed = false, engineChosen = false;
+  let config = null, reading = null, settingsBusy = false, readFailed = false;
   let initialized;
   const handshake = new Promise(resolve => { initialized = resolve; });
   const resultText = $('prompt');
-  let job = null, round = 0, restoreAuto = false;
+  let job = null, round = 0;
   let hostReady = false, origin = null, pending = null, requestId = 1;
   let sample = 0;
+  let handshakeExpired = false;
   const localFill = localPanel && globalThis.LensAI?.canFill === true;
   const directDraft = () => hostReady || localFill;
   let lastInserted = null;
@@ -743,39 +753,36 @@ dialog p,dialog .note{display:block;margin-top:14px}
     return host ? host + ' · ' + config.model : '';
   }
   function loadingSettings() {
-    return !!reading && engine.value === 'api';
+    return !!reading;
   }
   function updateOptimize() {
     $('optimize').disabled = !!job || !!pending || loadingSettings();
   }
-  function updateEngine() {
-    const local = engine.value === 'local';
-    const connecting = !local && framed && origin === null;
-    const loading = loadingSettings();
+  function updateConnection() {
+    const connecting = framed && origin === null && !handshakeExpired;
+    const loading = connecting || loadingSettings();
     const ready = aiReady() && !!target();
-    $('connection').textContent = local ? '本地规则' : connecting || loading ? '正在连接'
-      : ready ? 'API 已配置' : 'API 未配置';
-    $('connection').classList.toggle('ready', local || (ready && !loading));
+    const missingService = guideOnly || (framed && !connecting && !aiReady());
+    $('connection').textContent = loading ? '正在连接' : ready ? 'API 已配置' : 'API 未配置';
+    $('connection').hidden = missingService;
+    $('connection').classList.toggle('ready', ready && !loading);
+    $('modelBadge').hidden = !ready;
+    $('modelName').textContent = ready ? config.model : '';
+    $('modelBadge').title = ready ? '更改 API 设置 · ' + config.model : '更改 API 设置';
+    $('onboarding').hidden = ready || loading;
+    $('launchGuide').hidden = !missingService;
+    $('apiShortcut').hidden = missingService;
+    $('apiSettings').hidden = missingService;
+    $('composer').hidden = guideOnly;
+    $('welcomeNote').textContent = missingService
+      ? '请在本机智能面板中配置和使用 API。'
+      : readFailed ? '暂时无法读取配置，请重新打开设置检查。'
+      : '支持兼容 OpenAI Chat Completions 的服务。';
     updateOptimize();
-    $('apiShortcut').hidden = local || loading || connecting || ready;
-    $('engineHint').textContent = local ? '仅在本页处理，不调用模型。'
-      : loading || connecting ? '正在读取面板设置。'
-      : ready ? '' : readFailed ? '无法读取配置，请重新打开 API 设置。' : '推荐接入自己的 API。';
-    $('controls').classList.toggle('local', local);
-    $('strengthField').hidden = local;
-    direction.options[0].hidden = direction.options[0].disabled = local;
-    if (local && direction.value === 'auto') {
-      restoreAuto = true;
-      direction.value = 'balanced';
-    } else if (!local && restoreAuto) {
-      direction.value = 'auto';
-      restoreAuto = false;
-    }
   }
-  function notice(message = '', fallback = false) {
+  function notice(message = '') {
     $('notice').textContent = message;
     $('noticeBox').hidden = !message;
-    $('fallbackLocal').hidden = !fallback;
   }
   function confirmAction(title, detail, action) {
     $('question').textContent = title;
@@ -785,35 +792,30 @@ dialog p,dialog .note{display:block;margin-top:14px}
   }
   // Keep only public fields. The key is never restored to the page or included in a prompt.
   function applySettings(data) {
-    const { configured, endpoint, model, hasKey, defaultApi, editable, storage } = data;
-    config = { configured, endpoint, model, hasKey, defaultApi, editable, storage };
+    const { configured, endpoint, model, hasKey, editable, storage } = data;
+    config = { configured, endpoint, model, hasKey, editable, storage };
     readFailed = false;
   }
-  function readSettings(initial = false, refresh = false) {
+  function readSettings(refresh = false) {
     if (reading || settingsBusy || !aiReady() || typeof globalThis.LensAI?.settings !== 'function') return;
     reading = Promise.resolve().then(() => globalThis.LensAI.settings()).then(data => {
       const previous = config;
       applySettings(data);
-      if (initial && !engineChosen && !job) engine.value = config.configured && !config.defaultApi ? 'local' : 'api';
-      if (!job && !pending) {
-        const switched = refresh && engine.value === 'local' && !!target();
-        if (switched) engine.value = 'api';
-        // A changed provider must not receive feedback on the previous provider's output.
-        if (round && engine.value === 'api' && (switched ||
-            previous?.endpoint !== config.endpoint || previous?.model !== config.model)) invalidate();
-      }
+      // Never forward the previous provider's result to another endpoint.
+      if (!job && !pending && round && (previous?.endpoint !== config.endpoint ||
+          previous?.model !== config.model)) invalidate();
     }).catch(() => {
       config = null;
       readFailed = true;
     }).finally(() => {
       reading = null;
-      updateEngine();
+      updateConnection();
       if (apiDialog.open) {
         renderSettings();
         if (refresh && !readFailed) $('apiStatus').textContent = '已刷新 · ' + $('apiStatus').textContent;
       }
     });
-    updateEngine();
+    updateConnection();
     if (apiDialog.open) renderSettings();
   }
   function keyHint() {
@@ -824,7 +826,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
   }
   function unchanged() {
     return config && endpoint.value === config.endpoint && model.value === config.model &&
-      !apiKey.value && $('apiDefault').checked === config.defaultApi;
+      !apiKey.value;
   }
   function testStatus(state, message) {
     $('apiTest').setAttribute('aria-busy', String(state === 'loading'));
@@ -875,7 +877,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('apiError').hidden = true;
     $('apiStatus').classList.toggle('ready', !!saved);
     $('apiStatus').textContent = reading ? '正在读取设置' : readFailed ? '无法读取配置'
-      : saved ? (config.hasKey ? '密钥已保存' : '已保存 · 无密钥') + (config.defaultApi ? ' · 面板默认' : '')
+      : saved ? (config.hasKey ? '密钥已保存' : '已保存 · 无密钥')
       : '尚未配置';
     $('apiTarget').textContent = saved ? target() : '';
     $('apiTarget').hidden = !saved;
@@ -888,7 +890,6 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (editable) {
       endpoint.value = config.endpoint || 'https://api.deepseek.com';
       model.value = config.model || 'deepseek-flash';
-      $('apiDefault').checked = !saved || !!config.defaultApi;
       keyHint();
     }
     resetTest();
@@ -929,13 +930,11 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('apiError').hidden = true;
     try {
       const operation = remove ? globalThis.LensAI.clear() : globalThis.LensAI.save({
-        endpoint:address, model:modelId, key:apiKey.value.trim(), defaultApi:$('apiDefault').checked
+        endpoint:address, model:modelId, key:apiKey.value.trim(), defaultApi:true
       });
       apiKey.value = '';
       applySettings(await operation);
-      engineChosen = true;
-      engine.value = remove ? 'local' : 'api';
-      updateEngine();
+      updateConnection();
       invalidate();
       renderSettings();
       apiDialog.close();
@@ -948,9 +947,17 @@ dialog p,dialog .note{display:block;margin-top:14px}
       resetTest();
     }
   }
-  $('apiSettings').onclick = $('apiShortcut').onclick = openSettings;
-  $('apiRefresh').onclick = () => readSettings(false, true);
-  $('apiChange').onclick = async event => {
+  $('apiSettings').onclick = $('modelBadge').onclick = openSettings;
+  $('apiShortcut').onclick = event => {
+    if (job || pending || reading || apiDialog.open || !event.isTrusted) return;
+    if (!framed || !aiReady() || readFailed) return openSettings();
+    renderSettings();
+    apiDialog.showModal();
+    return changeSettings(event);
+  };
+  $('apiRefresh').onclick = () => readSettings(true);
+  $('apiChange').onclick = changeSettings;
+  async function changeSettings(event) {
     if (!event.isTrusted || settingsBusy || reading || !apiDialog.open) return;
     if (canEdit()) {
       renderSettings(true);
@@ -978,9 +985,9 @@ dialog p,dialog .note{display:block;margin-top:14px}
   $('apiTest').onclick = testConnection;
   $('apiSave').onclick = () => writeSettings();
   $('apiClear').onclick = () => confirmAction('忘记 API 配置？',
-    '将清除本机保存的地址、模型和密钥。当前面板将切换到本地规则。', () => writeSettings(true));
+    '将清除本机保存的地址、模型和密钥。下次优化前需要重新接入 API。', () => writeSettings(true));
   endpoint.oninput = keyHint;
-  for (const field of [endpoint, model, apiKey, $('apiDefault')]) field.addEventListener('input', resetTest);
+  for (const field of [endpoint, model, apiKey]) field.addEventListener('input', resetTest);
   apiDialog.oncancel = event => { if (settingsBusy) event.preventDefault(); };
   apiDialog.onclose = () => { apiKey.value = ''; };
   window.addEventListener('pagehide', () => { apiKey.value = ''; });
@@ -1030,17 +1037,12 @@ dialog p,dialog .note{display:block;margin-top:14px}
     resultText.value = result.prompt;
     resultText.setSelectionRange(0, 0);
     $('resultMessage').textContent = resultHint();
-    $('roundInfo').textContent = request
-      ? request.label + ' · 第 ' + round + ' 轮 · ' + focus + ' · ' + strength.selectedOptions[0].textContent
-      : '本地规则 · ' + focus;
-    $('timing').hidden = !request;
-    if (request) {
-      const total = performance.now() - request.since;
-      $('timing').textContent = '首字 ' + seconds(request.first ?? total) + ' · 总耗时 ' + seconds(total);
-    }
-    $('nextRound').hidden = !request;
+    $('roundInfo').textContent = '第 ' + round + ' 轮 · ' + focus + ' · ' + strength.selectedOptions[0].textContent;
+    $('timing').hidden = $('nextRound').hidden = false;
+    const total = performance.now() - request.since;
+    $('timing').textContent = '首字 ' + seconds(request.first ?? total) + ' · 总耗时 ' + seconds(total);
     feedback.value = $('refineNotice').textContent = '';
-    if (request) finish();
+    finish();
     renderSlot();
     resultText.scrollTop = 0;
     $('resultTitle').focus({preventScroll:true});
@@ -1049,7 +1051,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
   function start(revising) {
     const controller = new AbortController();
     const since = performance.now();
-    const label = engine.selectedOptions[0].textContent;
+    const label = '自定义 API';
     $('busyEngine').textContent = label + ' · ';
     $('busyFirst').hidden = true;
     $('elapsed').textContent = '0.0';
@@ -1090,14 +1092,14 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('streamText').textContent = '';
     job = null;
   }
-  function restore(revising, message, fallback) {
+  function restore(revising, message) {
     renderSlot();
     if (revising) {
       $('refineNotice').textContent = message;
       feedback.focus({preventScroll:true});
       $('nextRound').scrollIntoView({block:'nearest'});
     } else {
-      notice(message, fallback);
+      notice(message);
       original.focus({preventScroll:true});
       $('noticeBox').scrollIntoView({block:'nearest'});
     }
@@ -1107,27 +1109,19 @@ dialog p,dialog .note{display:block;margin-top:14px}
     const {controller, revising} = job;
     finish();
     controller.abort();
-    restore(revising, revising ? '已取消，保留上轮结果和反馈。' : '已取消，原始需求已保留。', false);
+    restore(revising, revising ? '已取消，保留上轮结果和反馈。' : '已取消，原始需求已保留。');
   }
   async function generate(revising = false) {
     if (job || pending || settingsBusy || $('optimize').disabled ||
         (revising && (!round || $('refine').disabled || $('nextRound').hidden))) return;
-    engineChosen = true;
+    if (guideOnly) return;
+    if (!target()) return openSettings();
     notice();
     $('refineNotice').textContent = '';
     let text;
     try { text = checked(); }
     catch (error) { notice(error.message); $('noticeBox').scrollIntoView({block:'nearest'}); return; }
-    if (engine.value === 'api' && !target()) {
-      openSettings();
-      return;
-    }
     const preference = direction.value === 'custom' ? custom.value : '';
-    if (engine.value === 'local') {
-      try { showResults(PromptLens.optimize(text, direction.value, preference), false); }
-      catch (error) { notice(error.message); }
-      return;
-    }
     const args = {text, direction: direction.value, custom: preference, strength: strength.value};
     args.engine = 'api';
     if (revising) {
@@ -1147,7 +1141,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       }
       if (!aiReady()) {
         throw Error(framed ? '当前会话未连接优化服务，请检查面板配置或使用「启动智能面板.cmd」。'
-          : '请运行「启动智能面板.cmd」配置 API，或在此页改用本地规则。');
+          : '请运行「启动智能面板.cmd」并配置 API。');
       }
       const result = await globalThis.LensAI.run(args, {
         signal:request.controller.signal, onDelta:fragment => stream(request, fragment)
@@ -1159,7 +1153,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       if (job !== request) return;
       finish();
       const message = error?.message || '本次优化未完成，请重试。';
-      restore(revising, revising ? message + ' 上轮结果和反馈已保留。' : message, true);
+      restore(revising, revising ? message + ' 上轮结果和反馈已保留。' : message);
     }
   }
   const maxResult = 30000; // Same limit as the optimizer's previous-prompt field.
@@ -1190,7 +1184,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('skip').disabled = inserting;
     resultText.readOnly = inserting || !shown;
     updateOptimize();
-    for (const el of [custom, engine, direction, strength, $('apiSettings'), $('apiShortcut'), $('promptSettings')]) {
+    for (const el of [custom, $('modelBadge'), direction, strength, $('apiSettings'), $('apiShortcut'), $('promptSettings')]) {
       el.disabled = !!job || inserting;
     }
     $('copyResult').disabled = empty || inserting;
@@ -1312,8 +1306,8 @@ dialog p,dialog .note{display:block;margin-top:14px}
         globalThis.LensAI?.connect?.(caps, origin);
         post({ method: 'ui/notifications/initialized', params: {} });
         initialized();
-        updateEngine();
-        if (caps?.serverTools) readSettings(true);
+        updateConnection();
+        if (caps?.serverTools) readSettings();
         updateTarget();
         return;
       }
@@ -1323,7 +1317,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.6.0'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.0'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -1334,13 +1328,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     notice();
   }
   custom.addEventListener('input', optionChanged);
-  engine.onchange = () => {
-    engineChosen = true;
-    updateEngine();
-    invalidate();
-    if (engine.value === 'api' && !config) readSettings();
-  };
-  direction.onchange = () => { restoreAuto = false; optionChanged(); if (direction.value === 'custom') custom.focus(); };
+  direction.onchange = () => { optionChanged(); if (direction.value === 'custom') custom.focus(); };
   strength.onchange = optionChanged;
   $('sample').onclick = () => {
     if (original.value && !examples.includes(original.value)) return confirmAction('替换为示例？', '示例将替换当前需求，并选择对应的方向。', showSample);
@@ -1348,18 +1336,13 @@ dialog p,dialog .note{display:block;margin-top:14px}
   };
   function showSample() {
     original.value = examples[sample];
-    direction.value = engine.value !== 'local' ? 'auto' : ['balanced','code','writing','faithful'][sample];
+    direction.value = 'auto';
     sample = (sample + 1) % examples.length;
     invalidate(); original.focus();
   }
   $('clear').onclick = () => { original.value = ''; invalidate(); original.focus(); };
   $('clearResult').onclick = () => { invalidate(); original.focus(); };
   $('optimize').onclick = () => generate();
-  $('fallbackLocal').onclick = () => {
-    engine.value = 'local';
-    updateEngine();
-    generate();
-  };
   $('stop').onclick = stop;
   $('refine').onclick = () => generate(true);
   feedback.oninput = () => { $('refineNotice').textContent = ''; };
@@ -1375,10 +1358,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
   $('openBtn').onclick = openDraft;
   $('info').onclick = () => {
     const about = $('about');
-    $('helpEngine').textContent = !framed && !localPanel
-      ? '当前是离线网页。默认使用「本地规则」，请选择方向。'
-      : engine.value === 'local' ? '当前使用本地规则，选择方向即可。'
-      : '推荐接入自己的 API。第一次可以保留「智能识别」和「标准」强度，也可以按需调整。';
+    $('helpEngine').textContent = '第一次可以保留「智能识别」和「标准」强度。';
     $('helpResult').textContent = directDraft()
       ? '在「修改后」框里直接修改结果，点「填入对话框」写入当前草稿，检查后手动发送。也可以只复制文字。'
       : '在「修改后」框里直接修改结果，点「复制」后粘贴到目标对话框。';
@@ -1400,10 +1380,13 @@ dialog p,dialog .note{display:block;margin-top:14px}
       if (!e.repeat) generate(round > 0 && (e.target === feedback || e.target === $('refine')));
     }
   });
-  updateEngine();
+  if (framed) setTimeout(() => {
+    if (origin === null) { handshakeExpired = true; updateConnection(); }
+  },4000);
   invalidate();
+  if (!localPanel) updateConnection();
   if (localPanel) {
-    readSettings(true);
+    readSettings();
     if (location.hash === '#api') openSettings();
   }
 })();</script>
