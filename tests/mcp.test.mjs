@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const server = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const filename = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v14.html';
+const uri = 'ui://prompt-lens/panel-v11.html';
 const name = 'open_prompt_lens';
 const optimizeName = 'optimize_prompt';
 const statusName = 'api_status';
@@ -51,7 +51,7 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.deepEqual(init.capabilities, { resources: {}, tools: {} });
   assert.deepEqual(ping, {});
   assert.equal(list.tools.length, 5);
-  assert.equal(init.serverInfo.version, '2.7.1');
+  assert.equal(init.serverInfo.version, '2.7.2');
   const tool = list.tools[0];
   assert.equal(tool.name, name);
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -123,11 +123,26 @@ test('MCP returns exactly the bundled HTML and minimal sandbox permissions', () 
     const [page] = response.result.contents;
     assert.equal(page.uri, uri);
     assert.equal(page.mimeType, 'text/html;profile=mcp-app');
-    assert.equal(page.text, html);
+    assert.equal(page.text, html.replace('<html ', '<html data-lens-utilities="1" '));
     assert.match(page.text, /<!doctype html>/i);
     assert.deepEqual(page._meta.ui.permissions, { clipboardWrite: {} });
     for (const origins of Object.values(page._meta.ui.csp)) assert.deepEqual(origins, []);
   }
+});
+
+test('cached thread URIs survive an upgrade without exposing other resources', () => {
+  const aliases = [11, 12, 13, 14].map(v => 'ui://prompt-lens/panel-v' + v + '.html');
+  const rejected = ['panel-v10.html','panel-v15.html','panel-v011.html','panel-v14.html?x',
+    '../panel-v11.html','home-v11.html','home-v12.html','home-v13.html','home-v14.html'].map(p => 'ui://prompt-lens/' + p);
+  const responses = run(...[...aliases, ...rejected].map((uri, id) => request(id, 'resources/read', {uri})));
+  assert.equal(responses.length, aliases.length + rejected.length);
+  aliases.forEach((uri,i) => {
+    const [entry] = responses[i].result.contents;
+    assert.equal(entry.uri,uri);
+    assert.equal(entry.text,responses[0].result.contents[0].text);
+    assert.doesNotMatch(entry.text, /<html data-entry="global"/);
+  });
+  for (const response of responses.slice(aliases.length)) assert.equal(response.error.code,-32602);
 });
 
 test('MCP rejects arbitrary reads, unknown tools and unexpected data without echoing them', () => {

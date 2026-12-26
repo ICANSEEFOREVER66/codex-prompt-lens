@@ -164,6 +164,7 @@
     $('apiClear').hidden = !editable || !saved;
     $('apiManage').hidden = !remote && !(editable && saved && !edit);
     $('apiRefresh').hidden = !remote;
+    $('apiChange').hidden = !!globalThis.LensAI?.legacyHost;
     $('apiChange').textContent = saved ? '更改 API 设置' : '配置 API';
     $('apiSave').textContent = saved ? '保存更改' : '保存并使用';
     $('apiLinkBox').hidden = true;
@@ -178,6 +179,7 @@
     $('apiStorage').textContent = config?.storage || '';
     $('apiGuide').textContent = reading ? '正在检查本机的 API 配置。'
       : readFailed ? '读取设置失败，请重新打开智能面板后重试。'
+      : remote && globalThis.LensAI?.legacyHost ? 'Codex 仍在运行旧版服务。要更改 API 设置，请完全退出并重新打开 Codex。'
       : remote ? '密钥只在本机设置页填写。保存后回到这里，点「刷新配置」。优化时，需求和偏好将交给所选服务，继续优化时还会附上当前结果和反馈。'
       : editable ? '点击优化后，需求和偏好会发送至所选服务。继续优化时还会附上当前结果和反馈。'
       : activate;
@@ -244,7 +246,7 @@
   $('apiSettings').onclick = $('modelBadge').onclick = openSettings;
   $('apiShortcut').onclick = event => {
     if (job || pending || reading || apiDialog.open || !event.isTrusted) return;
-    if (!framed || !aiReady() || readFailed) return openSettings();
+    if (!framed || !aiReady() || readFailed || globalThis.LensAI?.legacyHost) return openSettings();
     renderSettings();
     apiDialog.showModal();
     return changeSettings(event);
@@ -260,7 +262,7 @@
       endpoint.scrollLeft = 0;
       return;
     }
-    if (!framed || !aiReady()) return;
+    if (!framed || !aiReady() || globalThis.LensAI?.legacyHost) return;
     lockSettings(true);
     $('apiError').hidden = $('apiLinkBox').hidden = true;
     try {
@@ -611,7 +613,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.1'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.2'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }

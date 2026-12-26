@@ -26,7 +26,8 @@ const previousReleases = {
   '2.3.0': [release, 'v6'], '2.3.1': [release, 'v7'], '2.4.0': [release, 'v8'], '2.4.1': [release, 'v9'],
   '2.4.2': [release, 'v10'], '2.5.0': [release, 'v11'],
   '2.6.0': [[...release, 'mcp/updates.mjs'], 'v12'],
-  '2.7.0': [[...release, 'mcp/updates.mjs'], 'v13']
+  '2.7.0': [[...release, 'mcp/updates.mjs'], 'v13'],
+  '2.7.1': [[...release, 'mcp/updates.mjs'], 'v14']
 };
 const seed = [
   '# Keep my preferences', 'sandbox_mode = "read-only"', '',
@@ -112,9 +113,9 @@ function verifyCurrent(f) {
     hashes[rel] = sha(original);
   }
   assert.deepEqual(JSON.parse(read(f.manifest)), hashes);
-  assert.ok(read(f.server).includes('ui://prompt-lens/panel-v14.html'));
+  assert.ok(read(f.server).includes('ui://prompt-lens/panel-v11.html'));
   const status = f.setup('status').stdout;
-  assert.match(status, /prompt-lens v2\.7\.1\b/);
+  assert.match(status, /prompt-lens v2\.7\.2\b/);
   assert.doesNotMatch(status, /升级至/);
 }
 
@@ -155,13 +156,15 @@ test('sidebar opt-in survives install, can be disabled and never changes Codex c
   const before = read(f.cfg);
   const flag = join(dirname(f.ui),'sidebar.enabled');
   const discover = enabled => {
-    const home = 'ui://prompt-lens/home-v14.html';
+    const home = 'ui://prompt-lens/home-v11.html';
+    const older = [12,13,14].map(v => 'ui://prompt-lens/home-v' + v + '.html');
     const open = 'open_prompt_lens_home';
     const messages = [
       ['initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'test',version:'1'}}],
       ['tools/list',{}], ['resources/list',{}], ['resources/read',{uri:home}],
       ['tools/call',{name:open,arguments:{}}], ['tools/call',{name:open,arguments:{text:'not accepted'}}],
-      ['resources/read',{uri:'ui://prompt-lens/panel-v14.html'}]
+      ['resources/read',{uri:'ui://prompt-lens/panel-v11.html'}],
+      ...older.map(uri => ['resources/read',{uri}])
     ];
     const proc = spawnSync(process.execPath, [f.server], {
       input: messages.map(([method,params],id) => JSON.stringify({id,method,params,jsonrpc:'2.0'})).join('\n')+'\n',
@@ -169,11 +172,19 @@ test('sidebar opt-in survives install, can be disabled and never changes Codex c
       env:{CODEX_HOME:dirname(f.cfg), ...(process.platform === 'win32' ? {SystemRoot:process.env.SystemRoot} : {})}
     });
     assert.equal(proc.status,0,proc.stderr);
-    const [,list,resources,page,call,invalid,thread] = proc.stdout.trim().split('\n').map(line=>JSON.parse(line));
+    const [,list,resources,page,call,invalid,thread,...cached] = proc.stdout.trim().split('\n').map(line=>JSON.parse(line));
     const visible = list.result.tools.filter(item => item._meta.ui.visibility.includes('model'));
     assert.deepEqual(visible.map(item=>item.name), ['open_prompt_lens']);
     assert.deepEqual(visible[0]._meta['openai/ui'].entrypoints, [{type:'thread'}]);
-    assert.equal(thread.result.contents[0].text, read(join(f.ui,'panel/index.html')));
+    assert.equal(thread.result.contents[0].text, read(join(f.ui,'panel/index.html')).replace('<html ', '<html data-lens-utilities="1" '));
+    assert.equal(cached.length,older.length);
+    for (const [i,reply] of cached.entries()) {
+      if (!enabled) assert.equal(reply.error.code,-32002);
+      else {
+        assert.equal(reply.result.contents[0].uri,older[i]);
+        assert.equal(reply.result.contents[0].text,page.result.contents[0].text);
+      }
+    }
     assert.equal(resources.result.resources.length, enabled ? 2 : 1);
     const launcher = list.result.tools.find(t=>t.name===open);
     if (!enabled) {
@@ -209,7 +220,7 @@ test('sidebar opt-in survives install, can be disabled and never changes Codex c
 });
 
 for (const version of Object.keys(previousReleases)) {
-  test('v' + version + ' upgrades once to v2.7.1 without replacing the registration or API settings', t => {
+  test('v' + version + ' upgrades once to v2.7.2 without replacing the registration or API settings', t => {
     const f = fixture(t);
     if (!f) return;
     const hashes = seedLegacy(f, version);
@@ -223,7 +234,7 @@ for (const version of Object.keys(previousReleases)) {
     writeFileSync(custom, preference);
     const oldStatus = f.setup('status').stdout;
     assert.ok(oldStatus.split('\n')[0].trimEnd().endsWith('prompt-lens v' + version));
-    assert.match(oldStatus, /升级至 v2\.7\.1/);
+    assert.match(oldStatus, /升级至 v2\.7\.2/);
     f.setup('install');
     verifyCurrent(f);
     f.setup('install');

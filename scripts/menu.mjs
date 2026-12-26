@@ -12,7 +12,7 @@ const panel = op => call('panel-setup.mjs', op);
 try {
   for (;;) {
     console.log(`
-  Prompt Lens 2.7.1  ·  安装与配置
+  Prompt Lens 2.7.2  ·  安装与配置
 
   1  安装或切换到主动模式     2  安装或切换到被动模式
   3  设置默认优化方向         4  检查技能状态

@@ -558,6 +558,8 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <script>(() => {
   'use strict';
   const framed = parent !== window;
+  // An older stdio worker can serve a new index.html without its newer tools.
+  const legacyHost = framed && document.documentElement.dataset.lensUtilities !== '1';
   const token = !framed && location.protocol === 'http:' && location.hostname === '127.0.0.1'
     && document.querySelector('meta[name="lens-token"]')?.content;
   let hostOrigin = null;
@@ -701,7 +703,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (!match || Number(match[1]) > 65535) throw Error('本机设置页地址无效，请重新打开面板。');
     return url;
   }
-  globalThis.LensAI = Object.freeze({globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
+  globalThis.LensAI = Object.freeze({legacyHost,globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
     settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
 })();</script>
 <script>(() => {
@@ -870,6 +872,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('apiClear').hidden = !editable || !saved;
     $('apiManage').hidden = !remote && !(editable && saved && !edit);
     $('apiRefresh').hidden = !remote;
+    $('apiChange').hidden = !!globalThis.LensAI?.legacyHost;
     $('apiChange').textContent = saved ? '更改 API 设置' : '配置 API';
     $('apiSave').textContent = saved ? '保存更改' : '保存并使用';
     $('apiLinkBox').hidden = true;
@@ -884,6 +887,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     $('apiStorage').textContent = config?.storage || '';
     $('apiGuide').textContent = reading ? '正在检查本机的 API 配置。'
       : readFailed ? '读取设置失败，请重新打开智能面板后重试。'
+      : remote && globalThis.LensAI?.legacyHost ? 'Codex 仍在运行旧版服务。要更改 API 设置，请完全退出并重新打开 Codex。'
       : remote ? '密钥只在本机设置页填写。保存后回到这里，点「刷新配置」。优化时，需求和偏好将交给所选服务，继续优化时还会附上当前结果和反馈。'
       : editable ? '点击优化后，需求和偏好会发送至所选服务。继续优化时还会附上当前结果和反馈。'
       : activate;
@@ -950,7 +954,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
   $('apiSettings').onclick = $('modelBadge').onclick = openSettings;
   $('apiShortcut').onclick = event => {
     if (job || pending || reading || apiDialog.open || !event.isTrusted) return;
-    if (!framed || !aiReady() || readFailed) return openSettings();
+    if (!framed || !aiReady() || readFailed || globalThis.LensAI?.legacyHost) return openSettings();
     renderSettings();
     apiDialog.showModal();
     return changeSettings(event);
@@ -966,7 +970,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       endpoint.scrollLeft = 0;
       return;
     }
-    if (!framed || !aiReady()) return;
+    if (!framed || !aiReady() || globalThis.LensAI?.legacyHost) return;
     lockSettings(true);
     $('apiError').hidden = $('apiLinkBox').hidden = true;
     try {
@@ -1317,7 +1321,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.1'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.2'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -1466,6 +1470,10 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (className) el.className = className;
     return el;
   };
+  if (api.legacyHost) {
+    about.querySelector('.top').after(node('p','Codex 仍在运行旧版服务。请完全退出并重新打开 Codex，再检查更新或更改 API 设置。'));
+    return;
+  }
   const box = node('div','','updateCard');
   const line = node('div','','updateLine');
   const version = node('strong','Prompt Lens');

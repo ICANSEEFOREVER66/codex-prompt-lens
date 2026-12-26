@@ -11,6 +11,10 @@
     if (className) el.className = className;
     return el;
   };
+  if (api.legacyHost) {
+    about.querySelector('.top').after(node('p','Codex 仍在运行旧版服务。请完全退出并重新打开 Codex，再检查更新或更改 API 设置。'));
+    return;
+  }
   const box = node('div','','updateCard');
   const line = node('div','','updateLine');
   const version = node('strong','Prompt Lens');

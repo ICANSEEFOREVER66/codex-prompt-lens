@@ -18,11 +18,10 @@ const v220 = [...codexOnly, 'mcp/direct.mjs', 'mcp/settings.mjs', 'mcp/api-cli.m
 const v221 = [...v220, 'mcp/transport.mjs']; // Shared by 2.2.1 and 2.2.2.
 const v250 = [...v221, 'mcp/draft.mjs'];
 const files = [...v250, 'mcp/updates.mjs'];
-const panelUri = 'ui://prompt-lens/panel-v14.html';
-const currentVersion = '2.7.1';
+const panelUri = 'ui://prompt-lens/panel-v11.html';
+const currentVersion = '2.7.2';
 const panelVersions = [
-  [panelUri, currentVersion],
-  ['ui://prompt-lens/panel-v11.html', '2.5.0'],
+  [panelUri, '2.5.0'],
   ['ui://prompt-lens/panel-v10.html', '2.4.2'],
   ['ui://prompt-lens/panel-v9.html', '2.4.1'],
   ['ui://prompt-lens/panel-v8.html', '2.4.0'],
@@ -81,8 +80,8 @@ function installedPanel() {
     return {files,hashes,version};
   }
   const matches = panelVersions.filter(([uri]) => source.includes(uri));
-  if (matches.length > 1 || (managed === files) !== (matches[0]?.[0] === panelUri) ||
-      (managed === v250) !== (matches.length === 1 && matches[0][0] !== panelUri)) {
+  if (matches.length > 1 || /ui:\/\/prompt-lens\/panel-v1[2-4]\.html/.test(source) ||
+      (managed === v250) !== (matches.length === 1)) {
     fail('面板版本与安装记录不匹配，已停止。');
   }
   const version = matches.length ? matches[0][1] :

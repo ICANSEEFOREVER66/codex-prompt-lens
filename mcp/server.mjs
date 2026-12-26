@@ -9,10 +9,12 @@ const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.1' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.2' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v14.html';
+// Keep the first pair of sidebar addresses stable. An old conversation may
+// still have a v2.5 worker even after discovery has picked up a new release.
+const uri = 'ui://prompt-lens/panel-v11.html';
 const mimeType = 'text/html;profile=mcp-app';
 const resource = { uri, mimeType, name: 'prompt-lens-panel', title: 'Prompt Lens' };
 // Only the installed copy has a sidebar preference. Check it once per MCP
@@ -69,7 +71,7 @@ const statusTool = {
 };
 // The global page has its own chat context. Give it a distinct resource
 // so it cannot accidentally append to the wrong conversation.
-const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v14.html' };
+const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v11.html' };
 const homeTool = {
   ...tool, name:'open_prompt_lens_home', description:'从主导航打开独立的 Prompt Lens 工作区。',
   _meta: {
@@ -94,6 +96,15 @@ const updateTool = {
 const tools = [tool, optimizeTool, statusTool, openSettingsTool, updateTool];
 const resources = [resource];
 if (showHome()) { tools.push(homeTool); resources.push(homePage); }
+
+// Remember only the exact addresses that shipped. Never resolve a URI as a
+// path. A disabled home entry must also make every previous home URI private.
+const resourceByUri = new Map();
+for (const page of resources) {
+  for (const revision of [11, 12, 13, 14]) {
+    resourceByUri.set(page.uri.replace('-v11.', '-v' + revision + '.'), page);
+  }
+}
 
 const metadata = {
   ui: {
@@ -315,13 +326,15 @@ function handle(message) {
       return complete({ resourceTemplates: [] }, true);
     case 'resources/read': {
       if (typeof params.uri !== 'string') return invalid();
-      const page = resources.find(item => params.uri === item.uri);
+      const page = resourceByUri.get(params.uri);
       if (!page) return failure(id, isModern ? -32602 : -32002, 'Resource not found');
       try {
         const html = readFileSync(panel, 'utf8');
-        const text = page === homePage ? html.replace('<html ', '<html data-entry="global" ') : html;
-        if (page === homePage && text === html) throw Error('Missing entry marker');
-        return complete({ contents: [{ uri: page.uri, mimeType, text, _meta: metadata }] }, true);
+        // Mark the actual running worker, not just the HTML installed on disk.
+        const entry = page === homePage ? 'data-entry="global" ' : '';
+        const text = html.replace('<html ', '<html ' + entry + 'data-lens-utilities="1" ');
+        if (text === html) throw Error('Missing entry marker');
+        return complete({ contents: [{ uri: params.uri, mimeType, text, _meta: metadata }] }, true);
       } catch {
         return failure(id, -32603, 'Cannot read the bundled panel/index.html');
       }

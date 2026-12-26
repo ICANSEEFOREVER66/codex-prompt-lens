@@ -302,7 +302,7 @@ async function checkLoopback(browser) {
     automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
     async check({force}){
       actions.push(force?'check':'poll');
-      return {current:'2.7.1',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+      return {current:'2.7.2',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
     },
     async install({version}){
       actions.push(version);
@@ -371,7 +371,7 @@ async function checkLoopback(browser) {
 const draftCapabilities = {message:{text:{}}, experimental:{'openai/message':{}}};
 async function simulatedHost(browser, {
   capabilities = {message:{text:{}}}, version = '26.1218.6710', ai = false, configured = true,
-  holdDraft = false, home = false
+  holdDraft = false, home = false, oldWorker = false
 }) {
   const page = await isolatedPage(browser);
   await page.setContent('<iframe sandbox="allow-scripts" width="590" height="400"></iframe>');
@@ -401,9 +401,10 @@ async function simulatedHost(browser, {
         if (params.name==='lens_updates') {
           window.updateCalls ??= [];
           window.updateCalls.push(params.arguments);
-          return respond({structuredContent:{current:'2.7.1',auto:true}});
+          return respond({structuredContent:{current:'2.7.2',auto:true}});
         }
         if (params.name==='open_lens_settings') {
+          window.triedSettings = true;
           return respond({structuredContent:{url:window.mockUrl || 'http://127.0.0.1:5151/#api'}});
         }
         if (params.name==='api_status') {
@@ -418,7 +419,8 @@ async function simulatedHost(browser, {
       }
     });
     frame.srcdoc = html;
-  }, {html:home ? html.replace('<html ', '<html data-entry="global" ') : html,
+  }, {html:html.replace('<html ', '<html ' + (home ? 'data-entry="global" ' : '') +
+    (oldWorker ? '' : 'data-lens-utilities="1" ')),
     capabilities, version, ai, configured, holdDraft});
   await page.waitForFunction(() => window.ready);
   const view = page.frameLocator('iframe');
@@ -556,6 +558,28 @@ async function checkMcpOnboarding(browser) {
   await succeed(first,'本轮结果');
   await checkFirstLine(view,'first API after onboarding');
   await page.close();
+}
+
+async function checkOlderWorker(browser) {
+  for (const configured of [true,false]) {
+    const {page,view,click,getCall,succeed} = await simulatedHost(browser,{ai:true,oldWorker:true,configured});
+    await view.locator(configured ? '#modelName' : '#apiShortcut').waitFor();
+    await click(configured ? '#apiSettings' : '#apiShortcut');
+    await view.locator('#apiGuide').filter({hasText:'完全退出'}).waitFor();
+    assert.ok(await view.locator('#apiChange').isHidden());
+    await click('#apiClose');
+    if (configured) {
+      await click('#sample');
+      await click('#optimize');
+      await succeed(await getCall(0),'保留原来的设置。');
+      await view.locator('#prompt').waitFor();
+      assert.equal(await view.locator('#prompt').inputValue(),'保留原来的设置。');
+    }
+    await click('#info');
+    await view.locator('#about').filter({hasText:'旧版服务'}).waitFor();
+    assert.equal(await page.evaluate(()=>Boolean(window.updateCalls || window.triedSettings)),false);
+    await page.close();
+  }
 }
 
 async function checkApiHost(browser) {
@@ -774,6 +798,7 @@ if (require.main === module) (async () => {
     await checkAI(browser);
     await checkGlobalHome(browser);
     await checkMcpOnboarding(browser);
+    await checkOlderWorker(browser);
     await checkApiHost(browser);
     assert.deepEqual(errors, []);
     console.log('PASS file launch guide, API-only loopback, in-place generation and revision, single tailored prompt, copy, edits, 10 viewports, MCP drafts, simulated API, cancellation, retry, feedback and retry without fallback.');

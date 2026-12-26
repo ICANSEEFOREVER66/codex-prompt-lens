@@ -5,9 +5,9 @@
 
 <p align="center"><strong>Prompt Lens · 用自己的 API 优化提示词，对照原文改好，再填入 Codex 草稿。</strong></p>
 
-<p align="center"><strong>v2.7.1 · 接入自己的 API</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
+<p align="center"><strong>v2.7.2 · 接入自己的 API</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
 
-<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.1/codex-prompt-lens-v2.7.1.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.1/Prompt-Lens.html">接入指引</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.1/prompt-lens.skill">仅下载技能文件</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.7.1">更新说明与校验值</a></p>
+<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.2/codex-prompt-lens-v2.7.2.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.2/Prompt-Lens.html">接入指引</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.2/prompt-lens.skill">仅下载技能文件</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.7.2">更新说明与校验值</a></p>
 
 Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。**修改前** 保留原文，**修改后** 直接显示一份可编辑的提示词。你可以边对照边改，也可以继续提修改意见。
 
@@ -17,13 +17,13 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 [![首次打开 Prompt Lens，按「接入你的 API」中的说明填写服务地址、模型与密钥](docs/onboarding.png)](docs/onboarding.png)
 
-**v2.7.1 的所有优化都由你接入的 API 完成。** 选择一个支持 OpenAI Chat Completions 的服务，准备接口地址、模型 ID 和对应密钥。可以用 DeepSeek，也可以接入本机兼容服务。费用和模型权限由你选择的服务商决定。
+**v2.7.2 的所有优化都由你接入的 API 完成。** 选择一个支持 OpenAI Chat Completions 的服务，准备接口地址、模型 ID 和对应密钥。可以用 DeepSeek，也可以接入本机兼容服务。费用和模型权限由你选择的服务商决定。
 
 [安装面板](#安装面板) · [配置和更换模型](#配置和更换模型) · [优化一条需求](#优化一条需求) · [聊天技能](#在聊天中调用) · [全局提示词](#编辑全局提示词) · [一键更新](#检查与安装更新)
 
 ### 安装面板
 
-1. 下载并解压 [v2.7.1 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.1/codex-prompt-lens-v2.7.1.zip)，准备 [Node.js](https://nodejs.org/) 18.18 或更高版本和 Codex CLI。无需运行 `npm install`。
+1. 下载并解压 [v2.7.2 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.7.2/codex-prompt-lens-v2.7.2.zip)，准备 [Node.js](https://nodejs.org/) 18.18 或更高版本和 Codex CLI。无需运行 `npm install`。
 2. Windows 双击 `Prompt-Lens.cmd`。先选 `5` 注册会话面板，初次安装聊天技能选 `2`。需要左侧入口可再选 `11`。其他平台或已有安装的用户可改用下方命令。
 3. 重启 Codex，在支持 MCP Apps 的客户端从会话面板打开 Prompt Lens。没有看到入口时，试试在新会话发送 `$prompt-lens 打开面板`。[其他打开方式](#在-codex-里打开面板)
 
@@ -177,12 +177,14 @@ node panel-setup.mjs status
 
 ## 检查与安装更新
 
+**侧栏显示「未能显示 Prompt Lens」**　v2.7.2 固定了侧栏入口地址，并兼容 v2.5.0 至 v2.7.1 的旧地址。首次升级后请先保存草稿，完全退出 Codex 再重新打开，让已启动的旧服务也完成切换。无需重新填写 API 密钥。
+
 **Windows 更新连接修复**　v2.7.1 起，检查版本和下载更新包会分别读取 GitHub 对应域名的系统代理设置。旧版若一直提示无法连接更新服务，请下载上方的完整包，在解压目录运行 `node panel-setup.mjs install` 和 `node setup.mjs install` 更新已安装的组件，再重启 Codex。需要通过系统代理联网时，建议使用 Node.js 24.5 或更高版本。
 
 从 v2.6.0 开始，本机智能面板和支持工具调用的 Codex 会话面板会在打开及运行期间检查正式发布版本，通常每 6 小时复查一次。发现可安装的新版本时，面板内会出现提醒。点 **一键更新** 后再重启 Codex 或重新启动本机智能面板。在 **使用说明** 里可以关闭 **自动检查**，需要时点 **检查更新**。关闭面板后没有常驻推送服务。
 
 - **安装范围**　用完整包安装的聊天技能和已注册的会话面板可一起更新。只安装了其中一个，就只更新该组件。更新保留 API 配置、全局提示词、方向、触发模式和侧栏设置。启动脚本会优先加载已安装且校验通过的更新版本。
-- **从 v2.6.0 升级**　可直接在面板里更新。若你使用主动模式，请再下载 v2.7.1 完整包，在新目录执行一次 `node setup.mjs install`。在线更新保留用户级指令，这一步会刷新其中的 API 授权规则并沿用原模式。
+- **从 v2.6.0 升级**　可直接在面板里更新。若你使用主动模式，请再下载 v2.7.2 完整包，在新目录执行一次 `node setup.mjs install`。在线更新保留用户级指令，这一步会刷新其中的 API 授权规则并沿用原模式。
 - **从 v2.5.0 或更早版本升级**　首次下载新版完整包，在新目录运行 `node setup.mjs install` 和 `node panel-setup.mjs install`，再重新打开 Codex。只需要其中一个组件时，运行对应的命令即可。
 - **未安装或无可用的更新包**　请重新下载完整包。单独打开的 HTML、手动复制的 Skill 和解压目录不会被在线更新覆盖。升级失败可查看[排查说明](docs/panel.md#检查与安装更新)。
 
@@ -214,7 +216,7 @@ node panel-setup.mjs status
 
 - 已安装 v2.6.0 或更新版本时，推荐使用[一键更新](#检查与安装更新)。使用本机智能面板时，解压新版并运行新版启动脚本，打开新显示的地址。
 - 手动升级聊天技能时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 只含聊天技能，调用 API 还需完整包中的已注册面板。已用完整包安装的用户无需重复安装。
-- 已注册会话面板时，运行 `node panel-setup.mjs install` 更新注册副本，再打开新会话。
+- 已注册会话面板时，运行 `node panel-setup.mjs install` 更新注册副本，再完全退出并重新打开 Codex。
 - 要移除会话面板，选菜单 `6` 或运行 `node panel-setup.mjs remove`。要卸载技能，选菜单 `7` 或运行 `node setup.mjs uninstall`。两者可分别移除。
 
 安装器将共享配置的备份存放在 `$CODEX_HOME/prompt-lens/backups/`。检测到同名冲突或受管理的内容被改动时会停止。

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const framed = parent !== window;
+  // An older stdio worker can serve a new index.html without its newer tools.
+  const legacyHost = framed && document.documentElement.dataset.lensUtilities !== '1';
   const token = !framed && location.protocol === 'http:' && location.hostname === '127.0.0.1'
     && document.querySelector('meta[name="lens-token"]')?.content;
   let hostOrigin = null;
@@ -144,6 +146,6 @@
     if (!match || Number(match[1]) > 65535) throw Error('本机设置页地址无效，请重新打开面板。');
     return url;
   }
-  globalThis.LensAI = Object.freeze({globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
+  globalThis.LensAI = Object.freeze({legacyHost,globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
     settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
 })();
