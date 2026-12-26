@@ -132,7 +132,10 @@ function main() {
   if (!directions.includes(direction) || (direction === 'custom' && !custom) || custom.length > 1500 ||
       /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/u.test(custom)) fail('无效的方向。自定义方向需要 1 至 1500 个字符。');
   if (v.custom !== undefined && direction !== 'custom') fail('请将 --custom 与 custom 方向配合使用。');
-  const state = { version: 1, root, settings: { mode, direction, custom }, hashes: {} };
+  const bundled = '2.6.0';
+  const newer = typeof old?.skillVersion === 'string' && /^\d+\.\d+\.\d+$/.test(old.skillVersion)
+    && old.skillVersion.localeCompare(bundled,'en',{numeric:true}) > 0;
+  const state = { version: 1, skillVersion: newer ? old.skillVersion : bundled, root, settings: { mode, direction, custom }, hashes: {} };
   const changes = [];
   function queue(file, before, value, shared = false) {
     const after = value === null ? null : Buffer.from(value);
@@ -142,9 +145,9 @@ function main() {
   for (const [rel, before] of existing) {
     let content = null;
     if (!remove) {
-      content = data(join(source, rel));
+      content = newer ? before.toString('utf8') : data(join(source, rel));
       if (rel === 'preferences.json') content = json(state.settings);
-      if (rel === 'agents/openai.yaml') content = content.replace(/allow_implicit_invocation: false/, 'allow_implicit_invocation: ' + active);
+      if (rel === 'agents/openai.yaml') content = content.replace(/allow_implicit_invocation: (?:true|false)/, 'allow_implicit_invocation: ' + active);
       state.hashes[rel] = sha(content);
     }
     queue(join(root, rel), before, content);

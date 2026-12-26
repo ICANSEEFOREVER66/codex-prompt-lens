@@ -1,18 +1,12 @@
-# Prompt Lens 2.5.0 面板
+# Prompt Lens 2.6.0 面板
 
-Prompt Lens 把你的需求整理成一份 **定向版** 提示词。首页的简介下方列出三个操作步骤，右上角的 **使用说明** 提供详细指引和常见问题解答。
+「修改前」保留输入，「修改后」显示加载状态和结果。点 **一键优化** 后可直接在「修改后」编辑，再点 **复制** 或 **填入对话框**。回填只准备草稿，发送前请自行检查。
 
-1. **写下需求**　输入要做的事和需要保留的限制，或点 **试用示例**。
-2. **一键优化**　选择引擎和优化方向，点 **一键优化**。生成进度和结果都显示在原输入框里。
-3. **确认使用**　核对结果，按需继续调整。点 **复制**，或在支持回填的环境中点 **填入对话框**，检查草稿后自行发送。
-
-**优化下一条**　结果出来后，**一键优化** 仍在主框下方。直接替换文字并点击它，或在主框按 `Ctrl / ⌘ + Enter`。想从空白开始，也可以点主框右上角的 **清空**。
-
-| 打开方式 | 可用引擎 | API 设置 |
+| 打开方式 | 可用引擎 | API 设置与更新 |
 | --- | --- | --- |
-| 双击 `启动智能面板.cmd` 或运行 `node mcp/launch.mjs` | Codex AI、自定义 API、本地规则 | 可保存、更改或清除 |
-| 在 Codex 会话中打开 Prompt Lens | 本地规则。支持工具转发时可用 Codex AI，Windows 下还可用已配置的自定义 API | 只读，不能输入密钥 |
-| 直接打开 [panel/index.html](../panel/index.html) | 仅本地规则，可离线使用，无需 Node.js | 无法读取或修改 |
+| 双击 `启动智能面板.cmd` 或运行 `node mcp/launch.mjs` | 优先使用自定义 API，可选择本地规则 | 可保存、更改或清除配置，支持检查和安装更新 |
+| 在 Codex 会话中打开 Prompt Lens | 客户端支持工具转发时可用自定义 API，否则可用本地规则 | 通过本机设置页配置密钥，回到面板刷新。支持工具转发时可更新 |
+| 直接打开 [panel/index.html](../panel/index.html) | 仅本地规则，可离线使用，无需 Node.js | 无需配置，不联网检查更新 |
 
 ## 启动本机智能面板
 
@@ -28,11 +22,10 @@ node mcp/launch.mjs
 
 ### 选择引擎与数据去向
 
-- **Codex AI** 是初始默认引擎。需要已登录的 Codex CLI，可用 `codex login status` 检查，未登录时运行 `codex login`。每次优化会启动独立的 Codex 进程，通过官方 HTTPS 接口使用 Codex 额度。优化进程忽略个人配置、项目指令及环境中的 Codex 和 OpenAI API 密钥，不继承当前会话的模型或第三方供应商设置。
-- **自定义 API** 通过本机服务把需求和优化偏好发给你配置的模型，按该服务的规则计费和处理数据。浏览器方式无需登录 Codex 或注册 MCP。输入框下方会显示目标主机与模型，请先核对，再点 **一键优化**。
+- **自定义 API（推荐）** 通过本机服务把需求和优化偏好发给你配置的模型，按该服务的规则计费和处理数据。浏览器方式无需登录 Codex 或注册 MCP。请在 **API 设置** 中核对目标服务和模型，再点 **一键优化**。
 - **本地规则** 在页面内按所选方向整理文字，不向模型发送材料。若只需要离线使用，可直接打开 HTML 并选择此项。
 
-两种 AI 引擎都不会自动附加当前对话、项目文件或附件。每次重试和继续优化都会发起新请求。已发出的请求即使取消或超时，也可能产生用量。会话面板的请求和结果还会经过 Codex 宿主转发。
+使用自定义 API 时，面板不会自动附加当前对话、项目文件或附件。每次重试和继续优化都会发起新请求。已发出的请求即使取消或超时，也可能产生用量。会话面板的请求和结果还会经过 Codex 宿主转发。
 
 [本机服务](../mcp/web.mjs) 只监听 `127.0.0.1` 的随机端口，空闲两小时后自动退出。仅在页面内打字不会延长服务时间。服务退出后，先复制要保留的文字，再重新启动并使用新地址。
 
@@ -42,15 +35,17 @@ node mcp/launch.mjs
 
 ![全局提示词编辑器](global-prompt.png)
 
-同一 CODEX_HOME 下的技能、Codex AI 和自定义 API 共用这一份偏好，最多 4000 个 UTF-16 码元。优化时它会一同发送给所选模型。单次要求优先，技能的触发、执行确认、权限和全局 AGENTS 指令均保持原状。会话面板只应用服务端设置，不能直接修改该文件。离线规则不调用模型。
+同一 CODEX_HOME 下的聊天技能和自定义 API 共用这一份偏好，最多 4000 个 UTF-16 码元。优化时它会一同发送给所选模型。单次要求优先，技能的触发、执行确认、权限和全局 AGENTS 指令均保持原状。会话面板只应用服务端设置，不能直接修改该文件。离线规则不调用模型。
 
 ## 配置 DeepSeek 或其他兼容接口
 
-1. 在本机智能面板点击右上角 **API 设置**。切换引擎或保存新的接口配置后，框内的文字将作为新需求保留。
-2. 初次打开会预填 `https://api.deepseek.com` 和 `deepseek-flash`。可沿用这两项并填写自己的 API 密钥，也可以换成其他支持 OpenAI Chat Completions 的服务地址与模型 ID。参见 [DeepSeek 首次调用说明](https://api-docs.deepseek.com/zh-cn/)。
-3. 想让今后打开的面板预选该服务，可勾选 **设为面板默认引擎**。点击 **保存并使用** 后，本页面切到 **自定义 API**。若未勾选，新面板仍默认使用 Codex AI。此设置不会改变技能的主动或被动模式，也不会让聊天内容自动外发。
-4. 若已保存 DeepSeek 官方配置，可重新打开 **API 设置**，点击 **测试连接**。更改字段后需先保存。测试只查询[模型列表](https://api-docs.deepseek.com/zh-cn/api/list-models/)和[余额是否可用](https://api-docs.deepseek.com/zh-cn/api/get-user-balance/)，不会发送输入文字或发起生成。测试成功只说明这两项的检查结果。
-5. 点击 **试用示例**，核对引擎下方的主机和模型，再点 **一键优化**。保存配置只写入本机，实际生成时才会请求模型。**API 已配置** 表示已读取设置，密钥、模型权限和网络仍需实际请求验证。
+1. 本机智能面板点 **API 设置**。已保存过配置时，点 **更改 API 设置** 显示已有地址和模型，密钥不会回显。
+2. 首次设置预填 `https://api.deepseek.com` 和 `deepseek-flash`。请按账户可用情况填写模型 ID，也可以更换为其他支持 OpenAI Chat Completions 的服务。详见 [DeepSeek 首次调用说明](https://api-docs.deepseek.com/zh-cn/)。
+3. 在本机填写 API 密钥。首次点 **保存并使用**，再次编辑点 **保存更改**。默认勾选 **优先使用自定义 API（推荐）**。取消勾选后下次打开面板会预选本地规则。此设置不改变聊天技能的触发模式。
+4. 重新打开 **API 设置**。使用 DeepSeek 官方接口时，点 **测试连接** 可查看[模型列表](https://api-docs.deepseek.com/zh-cn/api/list-models/)和[余额是否可用](https://api-docs.deepseek.com/zh-cn/api/get-user-balance/)。测试不发送提示词，不能保证实际生成成功。
+5. 点 **试用示例 → 一键优化**。模型会收到原文和优化偏好。点 **继续优化** 时还会收到当前结果和本次反馈。
+
+**从会话面板更改**　点 **API 设置 → 更改 API 设置**（第一次点 **配置 API**）。如果宿主没有自动打开本机设置页，点 **复制地址**，用同一台电脑的浏览器打开。保存后回到会话面板点 **刷新配置**。旧地址失效时重新打开设置。独立启动的本机智能面板与 MCP 进程在非 Windows 系统上不共享密钥，请用会话面板提供的本机地址。
 
 ### 排查连接问题
 
@@ -82,12 +77,12 @@ Windows 下，访问 DeepSeek 官方地址时会沿用系统代理或直连规�
 
 - 仅在本机智能面板的 **API 密钥** 栏输入密钥。不要放进聊天、模型名、网址、命令行或仓库。远程服务必须填写密钥，无需鉴权的本机回环服务可留空。保存后不会回显。保持已保存地址不变，留空即可沿用密钥，填写新值即可更换。更换远程地址后要重新填写。
 - Windows 将配置放在 `$CODEX_HOME/prompt-lens/custom-api.json`。默认 `CODEX_HOME` 为 `~/.codex`。其中地址、模型和默认引擎标志可读，密钥使用 [Windows 当前用户保护](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 加密。同一账户运行的程序仍可能解密。调用时本机服务会把密钥作为认证信息发给指定的服务。
-- macOS、Linux 等系统只在本次运行的本机服务进程内保存配置。服务停止后清除，独立的会话面板或 CLI 无法读取这份设置。
-- 点击 **API 设置 → 忘记配置** 并确认，会清除本机保存的地址、模型和密钥，当前面板切回 Codex AI。此操作不会撤销服务商处的密钥。若其他已打开页面仍显示旧服务，请先保留草稿，再重新打开页面。
+- macOS、Linux 等系统只在本次运行的本机服务进程内保存配置。服务停止后清除，独立启动的会话面板或 CLI 无法读取这份设置。从会话面板打开的临时本机设置页和该会话面板共用服务进程。
+- 点击 **API 设置 → 更改 API 设置 → 更改 API 设置 → 忘记配置** 并确认，会清除本机保存的地址、模型和密钥，当前面板切回本地规则。此操作不会撤销服务商处的密钥。若其他已打开页面仍显示旧服务，请先保留草稿，再重新打开页面。
 
 ## 在 Codex 会话里打开
 
-首次注册或从 1.1、2.0、2.1、2.2.0、2.2.1、2.2.2、2.3.0、2.3.1、2.4.0、2.4.1 或 2.4.2 升级到 2.5.0 时，使用相同的安装命令。准备好 Node.js 和 Codex CLI 后，Windows 可双击 `Prompt-Lens.cmd` 选择 `5`，也可以在项目根目录运行下列命令。
+首次注册或从 v2.5.0 及更早的受支持版本升级时，使用相同的安装命令。准备好 Node.js 和 Codex CLI 后，Windows 可双击 `Prompt-Lens.cmd` 选择 `5`，也可以在项目根目录运行下列命令。
 
 ```sh
 node panel-setup.mjs install
@@ -117,8 +112,8 @@ node panel-setup.mjs status
 
 1. 在支持[会话入口](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#thread-entrypoint)的桌面客户端中选择 **Prompt Lens**。找不到入口时，可发送「请调用 `open_prompt_lens` 打开提示词面板」。该工具只打开面板。
 2. 如果只看到文字，先用 `/mcp` 检查连接。CLI、IDE 和桌面版可以共享同一主机上的 MCP 配置，显示交互面板还需要客户端支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)。
-3. 能看到面板却显示 **Codex 未连接** 时，宿主可能未提供[服务器工具转发](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#host-capabilities)。此时可运行上面的启动脚本使用 AI，或选择 **本地规则**。**Codex 已连接** 表示面板可以发起调用，登录、网络和用量状态在实际请求时检查。
-4. 使用自定义 API 时，请先在本机智能面板完成设置，再重新打开会话面板。Windows 下两者需使用相同的账户和 `CODEX_HOME`。会话面板允许查看配置状态、选择和使用已保存的服务。改地址、模型或密钥请返回本机智能面板。
+3. 若宿主没有提供[服务器工具转发](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#host-capabilities)，会话面板无法通过本机服务调用 API 或检查更新。此时用本机智能面板，或选择 **本地规则**。
+4. 需要更改模型或密钥时，按[配置说明](#配置-deepseek-或其他兼容接口)打开本机设置页，保存后点 **刷新配置**。Windows 上独立启动的服务需使用相同账户和 `CODEX_HOME`。
 
 ### 可选的手动注册
 
@@ -142,29 +137,30 @@ codex mcp add prompt-lens -- "$(command -v node)" "$PWD/mcp/server.mjs"
 
 ## 优化与确认
 
-1. 输入 **原始需求** 或点击 **试用示例**。可选择通用、编程开发、写作表达、忠实整理或自定义方向。选 **自定义** 时填写要求，例如「保留老师的语气，只整理分段和错别字」。这些设置不会改动已安装技能的偏好。
-2. 两种 AI 引擎还支持 **智能识别** 和三档强度。轻度侧重措辞，标准兼顾措辞与结构，深度重新梳理目标和约束。点击 **一键优化** 或按 `Ctrl / ⌘ + Enter`。模型只生成提示词。
-3. 加载动画出现在原始需求输入框内。引擎、方向和强度保持原位，**一键优化** 在生成中暂时禁用，旁边会出现 **取消生成**。浏览器使用支持流式响应的自定义 API 时，同一个框里会逐段显示文字。会话面板和 Codex AI 在完成后整段显示。**首字** 从点击开始计到收到首段可见文字，**总耗时** 计到完整结果到达，整段返回时两者相同。
-4. 生成完成后，直接在原框编辑定向版。**复制** 和 **填入对话框** 都使用当前文字，后者只回填草稿。
+1. 在 **修改前** 输入需求，或点 **试用示例**。方向可选通用、编程开发、写作表达、忠实整理或自定义。自定义时可以写「保留原话，只改错字并分段」。
+2. 自定义 API 还支持 **智能识别** 和三档强度。轻度侧重措辞，标准兼顾措辞和结构，深度进一步梳理目标及约束。点 **一键优化** 或按 `Ctrl / ⌘ + Enter`。
+3. **修改后** 显示加载动画和文字，原文保持可见。浏览器面板可以逐段显示流式结果，MCP 会话面板在完成后整段显示。**首字** 指收到第一段可见文字的时间，**总耗时** 指完整结果到达的时间。
+4. 在 **修改后** 编辑结果。**复制** 和 **填入对话框** 都使用当前结果。结果为空或正在生成时不能复制或回填。
 
 | 你想做什么 | 怎么操作 |
 | --- | --- |
-| 开始一条新需求 | 替换主框文字，点 **一键优化**。当前文字成为新原文，轮次从 1 开始。保留引擎、方向和强度，AI 引擎沿用全局提示词，不附加上一条的原文和反馈。 |
-| 继续修改本条需求 | 在下方反馈框写修改意见，点 **继续优化**。AI 会收到本条原始需求、当前编辑后的结果和本次反馈。修订失败或取消生成时，保留结果与反馈。 |
-| 从空白开始 | 点主框右上角的 **清空**，输入下一条需求。 |
-| 找回本条原始需求 | 点底部的 **取消本轮优化**，或在结果显示时按 `Esc`。面板清除结果和反馈，保留本条原文和设置。 |
+| 换一条需求 | 替换「修改前」的内容，旧结果随之清除。点 **一键优化** 开始，不附带上条原文和反馈 |
+| 按同一份原文重新生成 | 再点 **一键优化**，从第 1 轮开始 |
+| 让模型接着改 | 在「还想怎样调整？」中写意见，点 **继续优化**。修订失败或取消时会保留上轮结果和反馈 |
+| 保留原文，清除结果 | 点「修改后」旁的 **清空结果** |
+| 清空两框 | 点「修改前」旁的 **清空** |
 
 新结果会替换上一版，若想留存请先复制。生成过程中按 `Esc` 可取消请求。
 
 以下为窄屏下的加载状态。文档截图使用本机模拟响应，图中的耗时仅供展示。
 
-![原始需求输入框内的加载动画，下方原位显示取消生成](loading.png)
+![修改后框内的加载动画和取消生成按钮](loading.png)
 
-## 把定向版放入 Codex
+## 把结果放入 Codex
 
-![已生成定向版，右下角可直接填入对话框](draft.png)
+![在修改后编辑结果，再点填入对话框](draft.png)
 
-- **复制文本** 只复制预览框中的文字。可粘贴到任意会话。若剪贴板写入被拦截，可选中文字手动复制。
+- **复制** 只复制「修改后」的当前文字。可粘贴到任意会话。若剪贴板写入被拦截，可选中文字手动复制。
 - **Windows 本机面板** 在当前 Codex 会话右侧打开启动器打印的本机地址，确保左侧输入框可见。点击 **填入对话框** 后保持该窗口在前台。系统会检查应用身份、同一窗口内的面板地址、当前按钮焦点和唯一可编辑的聊天输入框。请等状态更新后再编辑。外部浏览器、独立 HTML 和不匹配的窗口无法使用这条路径。
 - **已有文字** Windows 助手通过 UI Automation 在本机比对原有文字，尝试在纯文本后另起一行追加。原有草稿不会传给模型或本机网页。若存在嵌入对象、内容发生变化或无法确定状态，先检查草稿，再按需复制粘贴。写入助手不按回车、不点击发送、不使用剪贴板。
 - **MCP 会话面板** 客户端须声明[扩展消息能力](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#prompt-target-and-send-behavior)。项目保守地对日期版本 26.1218 及以后、且具备文字消息和扩展能力的宿主开放入口。点击后通过 `ui/message` 请求 `target: "active", send: false`。这是项目的兼容性筛选，具体行为由宿主实现。遇到不支持的版本请使用复制。
@@ -178,7 +174,7 @@ codex mcp add prompt-lens -- "$(command -v node)" "$PWD/mcp/server.mjs"
 
 ### 在聊天中明确指定自定义 API
 
-Windows 上使用安装器注册 2.2 版面板、配置好 API 并更新技能后，可在会话中直接写明本轮要交给该服务的正文。发送以下示例将实际请求已配置的服务。
+Windows 上使用安装器注册会话面板、配置好 API 并更新技能后，可在会话中直接写明本轮要交给该服务的正文。发送以下示例将实际请求已配置的服务。
 
 ```text
 $prompt-lens
@@ -199,18 +195,34 @@ $prompt-lens
 | 拒绝访问、找不到模型 | 检查完整 Chat Completions 地址、模型 ID、密钥和账户权限。若服务只支持其他接口格式，需要选择兼容端点 |
 | 生成中断或没有完整结果 | 检查服务是否支持 `stream: true` 的请求并返回 SSE 或完整 JSON。部分文字无法作为完成结果采用 |
 | 服务正忙、用量或频率受限 | 每个进程同时处理一项优化。请等待当前请求完成，再检查服务额度与频率限制 |
-| 生成超时 | 会话面板限时 **55 秒**。可缩短输入或改用本机智能面板，Codex AI 限时 **120 秒**，自定义 API 请求限时 **90 秒** |
+| 生成超时 | 会话面板限时 **55 秒**。可缩短输入或改用本机智能面板，自定义 API 请求限时 **90 秒** |
 
 会话面板的时限为 [Codex 默认的 60 秒工具时限](https://learn.chatgpt.com/docs/extend/mcp#other-configuration-options) 留出余量。客户端设置可能更短。若宿主没有回执，面板会在 61 秒后停止等待优化结果。初次生成失败后可点 **改用本地规则**，面板不会自动切换引擎。
 
 AI 优化的原始需求上限为 20,000，自定义方向为 1,500，定向版为 30,000，每轮反馈为 3,000，长度按 UTF-16 码元计算。面板不主动保存草稿，刷新或关闭前请先复制需要保留的内容。
+
+## 检查与安装更新
+
+打开 **使用说明** 即可看到版本、**检查更新** 和 **自动检查**。本机智能面板和支持工具转发的 MCP 面板默认在打开时查询正式发行版，成功后缓存 6 小时。页面保持可见并且服务在线时会定期复查。关闭自动检查后仍可手动检查。这个提醒只在面板内显示，关闭后不会在后台运行。
+
+1. 面板顶部出现新版本提示时，点 **一键更新**，或点 **稍后** 暂时收起本次提醒。只有点击更新才下载和安装。
+2. 更新只替换已托管的组件。使用 `node setup.mjs install` 安装聊天技能并用 `node panel-setup.mjs install` 注册面板后，即可一起更新。只安装其中一项时，仅更新已安装项。
+3. 安装完成后重启 Codex 或重新启动本机智能面板。API 设置、全局提示词、方向、触发模式和侧栏入口不变。启动脚本会优先使用比当前包更新且校验通过的已安装面板。
+
+| 遇到的情况 | 处理方式 |
+| --- | --- |
+| 旧版找不到更新入口 | 首次从 v2.5.0 或更早版本升级，请在新版完整包里运行对应安装命令 |
+| 无法连接更新服务 | 确认能访问项目的 GitHub Releases 后手动检查。失败不会自动把请求转给其他站点 |
+| 没有可校验的更新包 | 请使用完整包手动升级。独立 HTML、解压目录和手工复制的技能也需自行替换 |
+| 安装记录异常或文件被手工改过 | 备份本地修改，核对安装记录与文件，避免覆盖个人改动 |
+| 更新时文件被占用 | 退出占用文件的程序再试。写入失败时会尝试回滚，原文件备份在 `$CODEX_HOME/prompt-lens/backups/update-*` |
 
 ## 验证与移除
 
 在项目根目录运行以下测试，使用模拟模型和隔离配置检查接口、密钥处理、取消、超时、工具发现与升级流程。实际客户端的入口、草稿写入和服务商连接仍需在相应环境确认。
 
 ```sh
-node --test tests/mcp.test.mjs tests/web.test.mjs tests/settings.test.mjs tests/direct.test.mjs tests/panel-install.test.mjs
+node --test tests/mcp.test.mjs tests/web.test.mjs tests/settings.test.mjs tests/direct.test.mjs tests/panel-install.test.mjs tests/updates.test.mjs
 ```
 
 用安装器注册的面板可选择 Windows 菜单 `6` 或执行下列命令，移除注册和受管副本。
@@ -225,13 +237,13 @@ node panel-setup.mjs remove
 codex mcp remove prompt-lens
 ```
 
-移除服务不会删除 Skill 或更改其优化模式。它也会保留自定义 API 配置，如需一并清除，请在本机智能面板点 **API 设置 → 忘记配置**。若注册时自定义了名称，移除时使用同一名称。
+移除服务不会删除 Skill 或更改其优化模式。它也会保留自定义 API 配置，如需一并清除，请在本机智能面板点 **API 设置 → 更改 API 设置 → 忘记配置**。若注册时自定义了名称，移除时使用同一名称。
 
 ## 接口和数据边界
 
-- [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行，不监听端口。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
-- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v11.html`。开启左侧入口还会提供 `open_prompt_lens_home` 和 `ui://prompt-lens/home-v11.html`，仅供应用打开。`resources/read` 只接受当前声明的 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
-- `api_status` 和 `optimize_prompt` 都使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这两个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
+- [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行。用户请求更改 API 设置时，才会启动临时本机服务并返回本机地址。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
+- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v12.html`。开启左侧入口还会提供 `open_prompt_lens_home` 和 `ui://prompt-lens/home-v12.html`，仅供应用打开。`resources/read` 只接受当前声明的 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
+- `api_status`、`open_lens_settings`、`lens_updates` 和 `optimize_prompt` 使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这几个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
 - `api_status` 接受空对象 `{}`，只提供配置状态、地址、模型、是否有密钥、默认引擎标志、存储说明及 `editable: false`。不能返回密钥或修改设置。
-- `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。默认使用 Codex AI，自定义 API 另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。
-- 独立网页通过同源 `POST /api/settings` 和 `POST /api/optimize` 访问[本机服务](../mcp/web.mjs)。服务检查主机、来源和每次启动生成的令牌。浏览器不直接请求外部模型。详细协议与安装目录见[实现方案](architecture.md)。
+- `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。请求必须另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。
+- 本机智能面板通过同源 `POST /api/settings`、`POST /api/updates` 和 `POST /api/optimize` 访问[本机服务](../mcp/web.mjs)。服务检查主机、来源和每次启动生成的令牌。浏览器不直接请求外部模型。详细协议与安装目录见[实现方案](architecture.md)。

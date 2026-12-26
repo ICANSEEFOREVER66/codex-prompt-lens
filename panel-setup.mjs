@@ -16,11 +16,13 @@ const legacy = ['mcp/server.mjs', 'panel/index.html'];
 const codexOnly = [...legacy, 'mcp/optimizer.mjs', 'mcp/output-schema.json', 'mcp/web.mjs', 'mcp/launch.mjs'];
 const v220 = [...codexOnly, 'mcp/direct.mjs', 'mcp/settings.mjs', 'mcp/api-cli.mjs'];
 const v221 = [...v220, 'mcp/transport.mjs']; // Shared by 2.2.1 and 2.2.2.
-const files = [...v221, 'mcp/draft.mjs'];
-const panelUri = 'ui://prompt-lens/panel-v11.html';
-const currentVersion = '2.5.0';
+const v250 = [...v221, 'mcp/draft.mjs'];
+const files = [...v250, 'mcp/updates.mjs'];
+const panelUri = 'ui://prompt-lens/panel-v12.html';
+const currentVersion = '2.6.0';
 const panelVersions = [
   [panelUri, currentVersion],
+  ['ui://prompt-lens/panel-v11.html', '2.5.0'],
   ['ui://prompt-lens/panel-v10.html', '2.4.2'],
   ['ui://prompt-lens/panel-v9.html', '2.4.1'],
   ['ui://prompt-lens/panel-v8.html', '2.4.0'],
@@ -54,7 +56,7 @@ function installedPanel() {
   if (!hashes || typeof hashes !== 'object' || Array.isArray(hashes)) fail('面板安装记录格式错误。');
   // Only trusted release lists supply paths. A partial or mixed manifest is never an upgrade.
   const keys = Object.keys(hashes);
-  const managed = [legacy, codexOnly, v220, v221, files].find(list => list.length === keys.length &&
+  const managed = [legacy, codexOnly, v220, v221, v250, files].find(list => list.length === keys.length &&
     list.every(rel => Object.hasOwn(hashes, rel) && typeof hashes[rel] === 'string' &&
       /^[0-9a-f]{64}$/.test(hashes[rel])));
   // Release paths and digests contain no spaces or escapes. Detect duplicate keys too.
@@ -69,11 +71,21 @@ function installedPanel() {
   }
   const source = fs.readFileSync(server, 'utf8');
   // An older server cannot claim ownership of a pre-existing draft helper.
+  if (managed === files) {
+    const meta = fs.readFileSync(join(dir,'mcp/updates.mjs'),'utf8');
+    const version = /^export const currentVersion = '(\d+\.\d+\.\d+)';\r?$/m.exec(meta)?.[1];
+    if (!version || !source.includes("version: '" + version + "'") ||
+        !(version === currentVersion ? source.includes(panelUri) : /ui:\/\/prompt-lens\/panel-v\d+\.html/.test(source))) {
+      fail('更新模块与面板服务的版本不匹配。');
+    }
+    return {files,hashes,version};
+  }
   const matches = panelVersions.filter(([uri]) => source.includes(uri));
-  if (matches.length > 1 || (managed === files) !== (matches.length === 1)) {
+  if (matches.length > 1 || (managed === files) !== (matches[0]?.[0] === panelUri) ||
+      (managed === v250) !== (matches.length === 1 && matches[0][0] !== panelUri)) {
     fail('面板版本与安装记录不匹配，已停止。');
   }
-  const version = managed === files ? matches[0][1] :
+  const version = matches.length ? matches[0][1] :
     managed === v221 ? (source.includes('ui://prompt-lens/panel-v5.html') ? '2.2.2' : '2.2.1') :
     managed === v220 ? '2.2.0' : managed === legacy ? '1.1' :
     source.includes('ui://prompt-lens/panel-v3.html') ? '2.1' : '2.0';
@@ -119,11 +131,13 @@ function main(op) {
     fs.mkdirSync(home, { recursive: true, mode: 0o700 });
   }
   const previous = installedPanel();
+  const newer = previous && previous.version.localeCompare(currentVersion,'en',{numeric:true}) > 0;
+  if (op === 'install' && newer) return fail('已安装更新版本，保留本机副本。');
   const existing = run('get');
   if (existing && !owned(existing)) fail('存在其他同名服务，拒绝覆盖。请核对 codex mcp get prompt-lens');
   if (!previous && (existing || stat(dir))) fail('现有目录或注册项缺少安装记录，不覆盖。');
   if (op === 'sidebar-on' || op === 'sidebar-off') {
-    if (!existing?.enabled || previous?.version !== currentVersion)
+    if (!existing?.enabled || (!newer && previous?.version !== currentVersion))
       fail('请先运行 node panel-setup.mjs install 安装或更新面板。');
     const enabled = sidebarEnabled();
     if (!enabled && op === 'sidebar-on') fs.writeFileSync(sidebar, marker, { flag:'wx', mode:0o600 });
@@ -135,9 +149,9 @@ function main(op) {
   if (op === 'status') {
     if (!existing || !existing.enabled) return fail('会话面板未注册或已禁用。');
     console.log('已注册并启用', name, 'v' + previous.version, '\n' + server);
-    if (previous.version === currentVersion)
+    if (newer || previous.version === currentVersion)
       console.log('右侧会话入口 已开启 · 左侧主导航入口 ' + (sidebarEnabled() ? '已开启' : '已关闭') + '（显示取决于客户端支持）');
-    if (previous.version !== currentVersion) console.log('运行 node panel-setup.mjs install 升级至 v' + currentVersion + '。');
+    if (!newer && previous.version !== currentVersion) console.log('运行 node panel-setup.mjs install 升级至 v' + currentVersion + '。');
     return;
   }
   if (op === 'remove') {

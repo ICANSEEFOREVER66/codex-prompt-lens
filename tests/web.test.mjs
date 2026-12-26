@@ -489,3 +489,24 @@ test('an error after first content emits a safe terminal frame, never a complete
   assert.deepEqual(result.text.trim().split('\n').map(line=>JSON.parse(line).type),['delta','error']);
   assert.ok(!result.text.includes('hidden-exception'));
 });
+
+test('the production panel rejects missing engines and protects update actions',async t=>{
+  let calls=0;
+  const updater={automatic:()=>true, install:async({version})=>{
+    calls++;return {installed:true,latest:version};
+  }};
+  const web=await startServer({updater,draftWriter:null});
+  t.after(web.close);
+  const token=(await send(web.url)).text.match(/name="lens-token" content="([a-f0-9]{64})"/)[1];
+  const post=(args,pass=token,path='/api/updates')=>send(web.url,{
+    path,body:JSON.stringify(args),method:'POST',headers:{origin:new URL(web.url).origin,
+      'content-type':'application/json','x-lens-token':pass}
+  });
+  checkError(await post(draft,token,'/api/optimize'),400);
+  const input={op:'install',version:'2.7.0'};
+  checkError(await post(input,'invalid'),403);
+  checkError(await post({...input,url:'https://example.invalid'}),400);
+  assert.equal(calls,0);
+  assert.equal(JSON.parse((await post(input)).text).installed,true);
+  assert.equal(calls,1);
+});

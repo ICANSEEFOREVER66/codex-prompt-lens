@@ -4,37 +4,29 @@ const {pathToFileURL}=require('node:url');
 const fs = require('node:fs');
 const target=pathToFileURL(require('node:path').resolve(__dirname, "../panel/index.html")).href;
 
-// Compare the card's own elements so scrolling a short viewport cannot move the reference point.
+// Both panes persist. Only the result area can switch to a loading state.
 async function checkSlot(view, active) {
   const card = view.locator('#composer .editor');
-  const slot = card.locator('.textSlot');
+  const busy = active === '#busy';
   assert.ok(await card.isVisible());
-  const step = active === '#results' ? 3 :
-    active === '#busy' || (await view.locator('#original').inputValue()).trim() ? 2 : 1;
-  assert.equal(await view.locator('#steps [aria-current="step"]').count(), 1);
-  assert.ok(await view.locator('#steps li:nth-child(' + step + ')[aria-current="step"]').isVisible());
-  assert.ok(await slot.isVisible());
-  for (const id of ['#original', '#busy', '#results']) {
-    const item = slot.locator(id);
-    assert.equal(await item.count(), 1, id + ' must share the input area');
-    assert.equal(await item.isVisible(), id === active, id + ' visibility during ' + active);
+  assert.equal(await view.locator('#steps,#refineTarget,.lead p,option[value=ai]').count(),0);
+  assert.equal(await card.locator('#beforeTitle').textContent(),'修改前');
+  assert.equal(await card.locator('#resultTitle').textContent(),'修改后');
+  assert.ok(await card.locator('.before #original').isVisible());
+  assert.equal(await card.locator('.afterEdit #prompt').isVisible(),!busy);
+  assert.equal(await card.locator('.afterEdit #busy').isVisible(),busy);
+  assert.equal(await card.locator('#original').isEditable(),!busy);
+  for (const id of ['#controls', '#engine', '#direction', '#optimize', '#copyResult']) {
+    assert.ok(await card.locator(id).isVisible(), id + ' visible during ' + active);
   }
-  for (const id of ['#controls', '#controls #engine', '#controls #direction']) {
-    assert.ok(await card.locator(id).isVisible(), id + ' remains in the editor during ' + active);
-  }
-  const aligned = await card.evaluate((editor, id) => {
-    const rect = selector => editor.querySelector(selector).getBoundingClientRect();
-    const box = rect('.textSlot'), content = rect(id), controls = rect('#controls');
-    return content.top >= box.top - 1 && content.bottom <= box.bottom + 1 &&
-      content.left >= box.left - 1 && content.right <= box.right + 1 &&
-      controls.top >= box.bottom - 1 && controls.bottom <= editor.getBoundingClientRect().bottom + 1;
-  }, active);
-  assert.ok(aligned, active + ' belongs inside the text slot above the controls');
+  assert.ok(await card.evaluate(editor => {
+    const box = s => editor.querySelector(s).getBoundingClientRect();
+    const before = box('.before'), after = box('.afterEdit');
+    return before.right <= after.left || before.bottom <= after.top;
+  }));
   assert.equal(await view.locator('#deep').isVisible(), active === '#original');
-  const optimize = card.locator('#controls #optimize');
-  assert.ok(await optimize.isVisible());
-  assert.equal(await optimize.isDisabled(), active === '#busy');
-  assert.equal(await card.locator('#controls #stop').isVisible(), active === '#busy');
+  assert.equal(await card.locator('#optimize').isDisabled(), busy);
+  assert.equal(await card.locator('#stop').isVisible(), busy);
 }
 
 async function checkGenerating(view, {text, feedback}, streaming = false) {
@@ -61,14 +53,13 @@ async function checkSingle(view, directDraft = false) {
   assert.equal(await view.locator('#results textarea').count(), 1);
   assert.equal(await view.locator('#editResult, #backEdit').count(), 0);
   assert.equal(await view.locator('[role="tab"], #sourceText, #keep, #a, #b, #chooseA, #chooseB').count(), 0);
-  assert.equal(await view.locator('#resultTitle').textContent(),'定向版');
   const framed = await view.locator('#prompt').evaluate(() => parent !== window);
   const supported = directDraft || !framed;
-  const button = view.locator('#controls #adopt');
+  const button = view.locator('#resultActions #adopt');
   assert.ok(await button.isVisible());
   assert.equal(await button.isEnabled(), supported);
   assert.equal((await button.textContent()).trim(), directDraft || framed ? '填入对话框' : '预填新会话');
-  const copy = view.locator('#controls #copyResult');
+  const copy = view.locator('#resultActions #copyResult');
   assert.ok(await copy.isVisible() && await copy.isEnabled());
   assert.equal(await view.locator('#skip').isVisible(), supported);
   assert.ok(await view.locator('.textSlot #results textarea#prompt').isEditable());
@@ -83,6 +74,10 @@ async function checkSingle(view, directDraft = false) {
 async function checkEditor(view) {
   await checkSlot(view, '#original');
   assert.ok(await view.locator('#original').isEditable());
+  assert.ok(!await view.locator('#prompt').isEditable());
+  assert.equal(await view.locator('#prompt').inputValue(),'');
+  assert.ok(await view.locator('#copyResult').isDisabled());
+  assert.ok(await view.locator('#adopt').isDisabled());
   assert.ok(!await view.locator('#nextRound').isVisible());
   for (const id of ['#engine', '#direction']) assert.ok(await view.locator(id).isEnabled());
 }
@@ -90,7 +85,7 @@ async function checkEditor(view) {
 // A textarea exposes its value, not text nodes. Check its first line before any scroll or input.
 async function checkFirstLine(view, label, directDraft = false) {
   const result = view.locator('#prompt');
-  await result.waitFor({state: 'visible', timeout: 3000});
+  await view.locator('#prompt:not([readonly])').waitFor({state: 'visible', timeout: 3000});
   const visibility = await result.evaluate(async el => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
@@ -131,8 +126,8 @@ async function standalone(browser) {
   });
   await page.goto(target);
   await checkEditor(page);
-  assert.equal(await page.inputValue('#engine'), 'ai');
-  assert.equal(await page.inputValue('#direction'), 'auto');
+  assert.equal(await page.inputValue('#engine'), 'local');
+  assert.equal(await page.inputValue('#direction'), 'balanced');
   assert.equal(await page.inputValue('#strength'), 'standard');
   await page.click('#optimize');
   assert.match(await page.textContent('#notice'), /输入/);
@@ -148,19 +143,13 @@ async function standalone(browser) {
   assert.equal(await page.inputValue('#original'), sample);
   assert.ok(await page.locator('#info').evaluate(el => document.activeElement === el));
   await page.click('#optimize');
-  await page.waitForSelector('#fallbackLocal');
-  assert.match(await page.textContent('#notice'), /启动智能面板\.cmd/);
-  assert.equal(await page.inputValue('#engine'), 'ai');
-  assert.equal(await page.inputValue('#original'), sample);
-  await checkEditor(page);
-  await page.click('#fallbackLocal');
-  await checkFirstLine(page, 'explicit offline fallback');
+  await checkFirstLine(page, 'offline file');
   assert.ok(!await page.isVisible('#nextRound'));
-  await page.click('#cancel');
+  await page.click('#clearResult');
   assert.equal(await page.inputValue('#engine'), 'local');
   assert.equal(await page.inputValue('#direction'), 'balanced');
   assert.ok(!await page.isVisible('#strengthField'));
-  await page.keyboard.press('Control+Enter');
+  await page.press('#original','Control+Enter');
   await checkFirstLine(page, 'keyboard');
   const prompt = await page.inputValue('#prompt');
   assert.ok(prompt.trim() && prompt.includes('待办事项') && prompt.includes('负责人'));
@@ -191,7 +180,7 @@ async function standalone(browser) {
   assert.match(await page.textContent('#resultMessage'), /较长/);
   await page.fill('#prompt', edited);
   await checkSingle(page);
-  await page.click('#cancel');
+  await page.click('#clearResult');
   assert.equal(await page.inputValue('#prompt'),'');
   await checkEditor(page);
   const task = '保留 {{name}} 整理原文。 <script>window.x=1</script>\nD:\\2026\\原稿.txt';
@@ -217,14 +206,14 @@ async function standalone(browser) {
     assert.ok(await fits(), 'results overflow ' + label);
     assert.ok(await page.evaluate(() => {
       const buttons = ['optimize','copyResult','adopt'].map(id => document.getElementById(id));
-      const boxes = buttons.map(el => el.getBoundingClientRect());
-      return buttons.every((button,i) => button.scrollWidth <= button.clientWidth &&
-        boxes[i].top === boxes[0].top && (!i || boxes[i-1].right < boxes[i].left));
-    }), 'result actions must fit one row ' + label);
+      const [,copy,fill] = buttons.map(el => el.getBoundingClientRect());
+      return buttons.every(button => button.scrollWidth <= button.clientWidth) &&
+        copy.top === fill.top && copy.right < fill.left;
+    }), 'result actions must fit their pane ' + label);
     const content = await page.inputValue('#prompt');
     assert.ok(content.includes(task) && content.includes('仅输出原有内容'));
     assert.equal(await page.evaluate(() => window.x), undefined);
-    await page.click('#cancel');
+    await page.click('#clearResult');
     await checkEditor(page);
     assert.equal(await page.inputValue('#original'), task);
     assert.equal(await page.inputValue('#direction'), 'custom');
@@ -235,16 +224,24 @@ async function standalone(browser) {
   await page.fill('#prompt','请帮我写一段介绍。');
   await page.click('#optimize');
   const independent = await page.inputValue('#prompt');
-  assert.ok(independent.includes('写一段介绍') && !independent.includes('登录问题'));
-  await page.fill('#prompt','保留目前输入');
-  await page.selectOption('#engine','ai');
-  assert.equal(await page.inputValue('#original'),'保留目前输入');
-  await page.selectOption('#engine','local');
+  assert.ok(!independent.includes('写一段介绍') && independent.includes('登录问题'));
+  await page.fill('#original','新的原文');
+  await checkEditor(page);
   await page.click('#optimize');
+  assert.ok((await page.inputValue('#prompt')).includes('新的原文'));
   await page.click('#clearResult');
   await checkEditor(page);
+  assert.equal(await page.inputValue('#original'),'新的原文');
+  await page.selectOption('#engine','api');
+  await page.click('#optimize');
+  assert.match(await page.textContent('#apiGuide'), /启动智能面板/);
+  assert.ok(await page.isHidden('#apiFields'));
+  await page.click('#apiClose');
+  await page.selectOption('#engine','local');
+  await page.click('#optimize');
+  await page.click('#clear');
+  await checkEditor(page);
   assert.equal(await page.inputValue('#original'),'');
-  assert.equal(await page.inputValue('#prompt'),'');
   assert.equal(await page.inputValue('#direction'),'custom');
   assert.ok(await page.locator('#original').evaluate(el => el === document.activeElement));
   await page.fill('#original', task);
@@ -256,7 +253,7 @@ async function standalone(browser) {
   assert.match(await page.textContent('#status'), /较长/);
   await page.keyboard.press('Escape');
   await page.fill('#original', '新需求');
-  assert.ok(!await page.isVisible('#results'));
+  await checkEditor(page);
   await page.click('#optimize');
   await checkFirstLine(page, 'revised');
   assert.ok((await page.inputValue('#prompt')).includes('新需求'));
@@ -269,7 +266,22 @@ async function checkLoopback(browser) {
   const {startServer} = await import('../mcp/web.mjs');
   const sent = [];
   const {createSettings}=await import('../mcp/settings.mjs');
-  const app = await startServer({draftWriter:null,store:createSettings({persistent:false}),runner:async args => {
+  const store = createSettings({persistent:false});
+  await store.save({endpoint:'http://127.0.0.1:5111', model:'test', key:'', defaultApi:true});
+  const actions=[];
+  let auto=true;
+  const updater={
+    automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
+    async check({force}){
+      actions.push(force?'check':'poll');
+      return {current:'2.6.0',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+    },
+    async install({version}){
+      actions.push(version);
+      return {current:version,latest:version,installed:true,message:'更新成功'};
+    }
+  };
+  const app = await startServer({updater,draftWriter:null,store,apiRunner:async args => {
     sent.push(args);
     return {prompt:'定向结果 ' + sent.length, direction:'faithful'};
   }});
@@ -284,6 +296,21 @@ async function checkLoopback(browser) {
   try {
     await page.goto(app.url);
     await page.click('#sample');
+    await page.locator('#updates .primary').waitFor();
+    assert.deepEqual(actions,['poll']);
+    await page.click('#updates .plain');
+    assert.ok(await page.isHidden('#updates'));
+    await page.click('#info');
+    await page.locator('.updateCard input').uncheck();
+    await page.locator('.updateCard [role=status]').filter({hasText:'关闭'}).waitFor();
+    assert.equal(auto,false);
+    await page.click('.updateCard .plain');
+    await page.locator('.updateCard [role=status]').filter({hasText:'9.0.0'}).waitFor();
+    await page.click('#about .close');
+    assert.deepEqual(actions,['poll','check']);
+    await page.click('#updates .primary');
+    await page.locator('#updates').filter({hasText:'更新成功'}).waitFor();
+    assert.deepEqual(actions,['poll','check','9.0.0']);
     const text = await page.inputValue('#original');
     assert.equal(sent.length,0);
     await page.click('#optimize');
@@ -297,7 +324,7 @@ async function checkLoopback(browser) {
     assert.deepEqual(sent[1].previous,'定向结果 1\n手动补充');
     assert.equal(sent[1].feedback,'保留原话');
     assert.equal(await page.inputValue('#prompt'),'定向结果 2');
-    await page.click('#cancel');
+    await page.click('#clearResult');
     await app.close();
     await page.click('#optimize');
     await page.waitForSelector('#fallbackLocal');
@@ -316,7 +343,7 @@ async function checkLoopback(browser) {
 // are controlled by the test, including errors and out-of-order completions.
 const draftCapabilities = {message:{text:{}}, experimental:{'openai/message':{}}};
 async function simulatedHost(browser, {
-  capabilities = {message:{text:{}}}, version = '26.1218.6710', ai = false, configured = false,
+  capabilities = {message:{text:{}}}, version = '26.1218.6710', ai = false, configured = true,
   holdDraft = false, home = false
 }) {
   const page = await isolatedPage(browser);
@@ -340,10 +367,21 @@ async function simulatedHost(browser, {
         window.received.push(params);
         if (holdDraft) window.acknowledgeDraft = () => respond({});
         else respond({});
+      } else if (method === 'ui/open-link') {
+        window.openedLink = params.url;
+        respond({});
       } else if (method === 'tools/call') {
+        if (params.name==='lens_updates') {
+          window.updateCalls ??= [];
+          window.updateCalls.push(params.arguments);
+          return respond({structuredContent:{current:'2.6.0',auto:true}});
+        }
+        if (params.name==='open_lens_settings') {
+          return respond({structuredContent:{url:window.mockUrl || 'http://127.0.0.1:5151/#api'}});
+        }
         if (params.name==='api_status') {
           respond({structuredContent:{configured,endpoint:configured?'https://api.deepseek.com/chat/completions':'',
-            model:configured?'deepseek-flash':'',defaultApi:configured,editable:false,hasKey:configured,storage:''}});
+            model:configured?(window.mockModel || 'deepseek-flash'):'',defaultApi:configured,editable:false,hasKey:configured,storage:''}});
           return;
         }
         window.calls.push({id, ...params});
@@ -446,14 +484,14 @@ async function checkGlobalHome(browser) {
   await click('#optimize');
   const call = await getCall(0);
   await succeed(call,'整理会议记录，仅列出明确的决定。');
-  await view.locator('#prompt').waitFor();
+  await view.locator('#prompt:not([readonly])').waitFor();
   assert.ok(await view.locator('#prompt').isEditable());
   assert.ok(await view.locator('#copyResult').isVisible());
   assert.ok(await view.locator('#adopt').isHidden());
   assert.ok(await view.locator('#skip').isHidden());
   assert.ok(await view.locator('#optimize').isEnabled());
   assert.deepEqual(await page.evaluate(() => window.received),[]);
-  await click('#clearResult');
+  await click('#clear');
   await click('#sample');
   await click('#deep');
   await view.locator('#confirm[open]').waitFor();
@@ -463,11 +501,23 @@ async function checkGlobalHome(browser) {
 
 async function checkApiHost(browser) {
   const {page, view, click, getCall, succeed, cancelled, fail} = await simulatedHost(browser, {ai:true,configured:true});
-  await view.getByText(/api\.deepseek\.com/).waitFor({state:'visible'});
+  await page.waitForFunction(()=>window.updateCalls?.length===2);
+  assert.deepEqual(await page.evaluate(()=>window.updateCalls),[{op:'status'},{op:'poll'}]);
+  await view.getByText('API 已配置',{exact:true}).waitFor({state:'visible'});
+  assert.doesNotMatch(await view.locator('main').innerText(), /api\.deepseek\.com/);
   assert.equal(await view.locator('#engine').inputValue(),'api');
   await click('#apiSettings');
   assert.ok(!await view.locator('#apiKey').isVisible());
   assert.ok(!await view.locator('#apiSave').isVisible());
+  await click('#apiChange');
+  await page.waitForFunction(()=>window.openedLink==='http://127.0.0.1:5151/#api');
+  assert.equal(await view.locator('#apiLink').inputValue(),'http://127.0.0.1:5151/#api');
+  await click('#apiRefresh');
+  await view.getByText(/已刷新/).waitFor();
+  await page.evaluate(()=>{window.openedLink=null;window.mockUrl='http://127.0.0.1:5151@evil.invalid/#api';});
+  await click('#apiChange');
+  await view.locator('#apiError').waitFor();
+  assert.equal(await page.evaluate(()=>window.openedLink),null);
   await click('#apiClose');
   await click('#sample');
   await click('#optimize');
@@ -481,7 +531,7 @@ async function checkApiHost(browser) {
   assert.equal(await view.locator('#prompt').inputValue(),'整理会议记录。');
   const next = '给产品写一段简介。';
   await view.locator('#feedback').fill('旧反馈');
-  await view.locator('#prompt').fill(next);
+  await view.locator('#original').fill(next);
   await view.locator('#strength').selectOption('light');
   await view.locator('#direction').selectOption('writing');
   await click('#optimize');
@@ -502,8 +552,14 @@ async function checkApiHost(browser) {
   await click('#optimize');
   const last = await getCall(3);
   await succeed(last,'请写产品简介。');
-  await view.locator('#prompt').waitFor();
-  await click('#cancel');
+  await view.locator('#prompt:not([readonly])').waitFor();
+  await view.locator('#feedback').fill('旧服务的反馈不应带入新服务。');
+  await page.evaluate(()=>{window.mockModel='modified-model';});
+  await click('#apiSettings');
+  await view.getByText(/modified-model/).waitFor();
+  await click('#apiClose');
+  await checkEditor(view);
+  assert.equal(await view.locator('#feedback').inputValue(),'');
   assert.equal(await view.locator('#original').inputValue(),next);
   await page.close();
 }
@@ -527,7 +583,7 @@ async function checkAI(browser) {
   assert.match(await text('#helpResult'), /填入对话框/);
   await click('#about .close');
   assert.equal(await input('#original'), task);
-  assert.equal(await input('#engine'), 'ai');
+  assert.equal(await input('#engine'), 'api');
   assert.equal(await input('#direction'), 'auto');
   assert.equal(await input('#strength'), 'standard');
   assert.ok(await view.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -608,7 +664,7 @@ async function checkAI(browser) {
   assert.equal(await input('#feedback'), '');
   assert.match(await text('#roundInfo'), /第\s*2\s*轮/);
   assert.equal(await view.locator('dialog[open]').count(), 0);
-  await click('#cancel');
+  await click('#clearResult');
   await checkEditor(view);
   assert.equal(await input('#original'), task);
   assert.equal(await input('#strength'), 'deep');
@@ -625,7 +681,7 @@ async function checkAI(browser) {
   await fail(failed);
   await visible('#fallbackLocal');
   await checkEditor(view);
-  assert.equal(await input('#engine'), 'ai');
+  assert.equal(await input('#engine'), 'api');
   assert.equal(await input('#original'), task);
   assert.equal(await input('#custom'), '保留技术名词');
   await click('#fallbackLocal');
@@ -654,7 +710,7 @@ if (require.main === module) (async () => {
     await checkGlobalHome(browser);
     await checkApiHost(browser);
     assert.deepEqual(errors, []);
-    console.log('PASS offline, loopback, in-place generation and revision, single tailored prompt, copy, edits, 10 viewports, MCP drafts, simulated Codex AI, cancellation, retry, feedback and explicit fallback.');
+    console.log('PASS offline, loopback, in-place generation and revision, single tailored prompt, copy, edits, 10 viewports, MCP drafts, simulated API, cancellation, retry, feedback and explicit fallback.');
   } finally {
     await browser.close();
   }

@@ -1,7 +1,18 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { startServer } from './web.mjs';
+import { pathToFileURL } from 'node:url';
+import { installedPanel, currentVersion } from './updates.mjs';
+
+// After an in-place update the old download may still be on the desktop.
+function serverModule() {
+  try {
+    const local = installedPanel();
+    if (local && local.version.localeCompare(currentVersion,'en',{numeric:true}) > 0)
+      return pathToFileURL(join(local.dir,'mcp','web.mjs'));
+  } catch { /* A legacy or modified installation cannot replace this copy. */ }
+  return new URL('./web.mjs',import.meta.url);
+}
 
 function openBrowser(url) {
   const [command, ...args] = process.platform === 'win32'
@@ -15,6 +26,7 @@ function openBrowser(url) {
 }
 
 try {
+  const {startServer} = await import(serverModule());
   const {url, close} = await startServer();
   const target = process.argv.includes('--prompt') ? new URL('#prompt', url).href : url;
   console.log(target);

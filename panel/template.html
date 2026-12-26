@@ -22,57 +22,55 @@
 <button id="apiSettings" class="plain" aria-haspopup="dialog" aria-controls="apiDialog"><svg aria-hidden="true"><use href="#settings"/></svg>API 设置</button>
 <button id="info" class="plain" aria-haspopup="dialog" aria-controls="about" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></header>
 <main>
+<div id="updates"></div>
 <div id="composer">
-<div class="lead"><div><h1>优化提示词</h1>
-<p>把想法写成清晰的提示词，确认后再发送。</p></div>
+<div class="lead"><div><h1>优化提示词</h1></div>
 <svg class="motif" aria-hidden="true" viewBox="0 0 166 68"><g transform="translate(65 34) rotate(-22)" stroke-width="1"><ellipse rx="45" ry="22"/><ellipse cx="9" rx="42" ry="23"/><ellipse cx="18" rx="39" ry="24"/><ellipse cx="27" rx="36" ry="25"/><ellipse cx="36" rx="33" ry="26"/><ellipse cx="45" rx="30" ry="27"/></g><path fill="#156851" stroke="none" d="M141 20q0 15 15 15-15 1-15 15-1-14-15-15 14 0 15-15"/></svg>
 </div>
-<ol id="steps" aria-label="操作步骤">
-<li aria-current="step"><span aria-hidden="true">1</span><div>写下需求<small>输入文字，或点「试用示例」</small></div></li>
-<li><span aria-hidden="true">2</span><div>一键优化<small id="stepEngine">选好引擎和方向，再点优化</small></div></li>
-<li><span aria-hidden="true">3</span><div>确认使用<small id="stepResult">直接修改结果，再复制使用</small></div></li>
-</ol>
-<section class="editor" aria-label="需求编辑">
-<div class="top slotHead" id="editHead"><label for="original">原始需求</label><span id="count">0 字</span><div class="tools"><button class="plain" id="sample">试用示例</button><button id="clear" class="plain" disabled>清空</button></div></div>
-<div class="top slotHead" id="progressHead" hidden>
-<strong>定向版</strong>
-<span class="timer"><span id="busyEngine"></span><span id="busyFirst" hidden></span>已用 <span id="elapsed">0</span> 秒</span>
-</div>
-<div class="top slotHead" id="resultHead" hidden>
-<label id="resultTitle" for="prompt" tabindex="-1">定向版</label><span id="versionInfo"></span>
-<div class="tools"><button id="clearResult" class="plain" title="清空当前内容，开始新需求">清空</button></div>
-</div>
+<div class="editor">
+<section class="before" aria-labelledby="beforeTitle">
+<div class="top slotHead" id="editHead"><label id="beforeTitle" for="original">修改前</label><span id="count">0 字</span><div class="tools"><button class="plain" id="sample">试用示例</button><button id="clear" class="plain" title="清空原文和结果" disabled>清空</button></div></div>
 <div class="textSlot">
-<textarea id="original" rows="5" placeholder="例如，帮我整理这次会议的记录，只保留决定和待办事项。" spellcheck="false"></textarea>
-<div id="busy" hidden>
-<div class="waiting">
-<div class="orbit" aria-hidden="true"><svg><use href="#spark"/></svg></div>
-<div id="busyTitle" role="status"></div>
-</div>
-<pre id="streamText" tabindex="0" aria-label="正在生成的定向提示词" hidden></pre>
-</div>
-<div id="results" hidden>
-<textarea id="prompt" rows="5" placeholder="修改结果，或输入新需求再点「一键优化」" spellcheck="false" aria-describedby="versionInfo"></textarea>
-</div>
+<textarea id="original" rows="5" placeholder="输入你的需求，例如，帮我整理会议记录，只保留决定和待办事项。" spellcheck="false"></textarea>
 </div>
 <div id="customBox" hidden><label for="custom">自定义方向</label><input id="custom" placeholder="例如，保留老师的语气，只整理分段和错别字" maxlength="1500"></div>
 <div id="controls" class="actions">
 <label class="select">优化引擎
-<select id="engine"><option value="ai">Codex AI</option><option value="api">自定义 API</option><option value="local">本地规则</option></select></label>
+<select id="engine"><option value="api">自定义 API</option><option value="local">本地规则</option></select></label>
 <label class="select">优化方向
 <select id="direction"><option value="auto">智能识别</option><option value="balanced">通用</option><option value="code">编程开发</option><option value="writing">写作表达</option><option value="faithful">忠实整理</option><option value="custom">自定义</option></select></label>
 <label class="select" id="strengthField">优化强度
 <select id="strength"><option value="light">轻度</option><option value="standard" selected>标准</option><option value="deep">深度</option></select></label>
 <div class="runActions">
-<button class="primary" id="optimize" title="将当前文字作为新需求优化（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
+<button class="primary" id="optimize" title="按「修改前」的原文优化（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
 <button class="choice" id="stop" aria-keyshortcuts="Escape" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" stroke="none" fill="currentColor"/></svg>取消生成</button>
-<div class="resultActions" id="resultActions" hidden>
-<button class="choice" id="copyResult"><svg aria-hidden="true"><use href="#copy"/></svg>复制</button>
-<button class="choice" id="adopt">填入对话框</button>
-</div>
 </div>
 </div>
 </section>
+<section class="afterEdit" aria-labelledby="resultTitle">
+<div class="top slotHead" id="resultHead">
+<label id="resultTitle" for="prompt" tabindex="-1">修改后</label><span id="versionInfo">0 字</span>
+<div class="tools"><button id="clearResult" class="plain" title="仅清空结果，保留原文" disabled>清空结果</button></div>
+<span class="timer" id="progressHead" hidden><span id="busyEngine"></span><span id="busyFirst" hidden></span>已用 <span id="elapsed">0</span> 秒</span>
+</div>
+<div class="textSlot" id="outputSlot">
+<div id="results">
+<textarea id="prompt" rows="5" placeholder="优化结果将显示在这里，可直接编辑。" readonly spellcheck="false" aria-describedby="versionInfo"></textarea>
+</div>
+<div id="busy" hidden>
+<div class="waiting">
+<div class="orbit" aria-hidden="true"><svg><use href="#spark"/></svg></div>
+<div id="busyTitle" role="status"></div>
+</div>
+<pre id="streamText" tabindex="0" aria-label="正在生成的提示词" hidden></pre>
+</div>
+</div>
+<div class="resultActions" id="resultActions">
+<button class="choice" id="copyResult" disabled><svg aria-hidden="true"><use href="#copy"/></svg>复制</button>
+<button class="choice" id="adopt" disabled>填入对话框</button>
+</div>
+</section>
+</div>
 <div id="noticeBox" hidden>
 <span id="notice" role="alert"></span>
 <button class="choice" id="fallbackLocal" hidden>改用本地规则</button>
@@ -86,10 +84,10 @@
 <div class="meta"><span id="roundInfo"></span>
 <span id="timing" title="从点击到面板收到首段文字和全部结果的时间。整段返回时两者相同。" hidden></span></div>
 <div class="top resultFoot"><span id="resultMessage" role="status" aria-live="polite"></span>
-<button class="plain" id="cancel">取消本轮优化</button></div>
+</div>
 <section id="nextRound" hidden aria-labelledby="feedbackLabel">
 <label for="feedback" id="feedbackLabel">还想怎样调整？</label>
-<p class="note" id="refineTarget" hidden></p>
+
 <div class="revise">
 <textarea id="feedback" rows="2" placeholder="例如，更精简一些，保留原有的语气。" spellcheck="false"></textarea>
 <button class="primary" id="refine" title="Ctrl / ⌘ + Enter"><svg aria-hidden="true"><use href="#repeat"/></svg>继续优化</button>
@@ -101,7 +99,7 @@
 </main>
 <dialog id="promptDialog" aria-labelledby="promptHeading">
 <div class="top"><h2 id="promptHeading">全局提示词</h2><button class="plain" id="promptClose">关闭</button></div>
-<p class="note" id="promptScope">保存后，聊天技能、Codex AI 和自定义 API 都会采用这份优化偏好。本轮明确要求优先。不改变技能触发方式。</p>
+<p class="note" id="promptScope">保存后，聊天技能和自定义 API 都会采用这份优化偏好。本轮明确要求优先。不改变技能触发方式。</p>
 <div class="top"><label for="globalPrompt">默认优化要求</label><span id="promptCount">0 / 4000</span></div>
 <textarea id="globalPrompt" rows="8" maxlength="4000" aria-describedby="promptScope promptPrivacy" spellcheck="false"></textarea>
 <p id="promptPrivacy" class="note">优化时会将这段文字发给所选模型，请勿填写密钥或私人资料。本地规则不使用此设置。</p>
@@ -109,7 +107,7 @@
 <div class="bar"><button class="plain" id="promptReset">恢复默认</button><button class="primary" id="promptSave">保存</button></div>
 </dialog>
 <dialog id="apiDialog" aria-labelledby="apiTitle" aria-describedby="apiStatus">
-<div class="top"><h2 id="apiTitle">自定义 API</h2><button class="plain close" id="apiClose">关闭</button></div>
+<div class="top"><h2 id="apiTitle">API 设置</h2><button class="plain close" id="apiClose">关闭</button></div>
 <div class="apiSummary">
 <div id="apiStatus" role="status"></div>
 <div id="apiTarget" hidden></div>
@@ -122,6 +120,15 @@
 </div>
 </div>
 <p id="apiGuide" class="note"></p>
+<div class="bar" id="apiManage" hidden>
+<button id="apiRefresh" class="choice" hidden>刷新配置</button>
+<button id="apiChange" class="primary">更改 API 设置</button>
+</div>
+<div id="apiLinkBox" hidden>
+<label for="apiLink">本机设置页</label>
+<div class="apiTestLine"><input id="apiLink" readonly aria-describedby="linkStatus"><button id="copyLink" class="plain">复制地址</button></div>
+<p class="note" id="linkStatus" role="status"></p>
+</div>
 <div id="apiFields" hidden>
 <label for="apiEndpoint">API 地址</label>
 <input id="apiEndpoint" type="url" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="https://api.example.com/v1" aria-describedby="apiEndpointHint">
@@ -131,8 +138,8 @@
 <label for="apiKey">API 密钥</label>
 <input id="apiKey" type="password" spellcheck="false" autocomplete="new-password" autocapitalize="off" aria-describedby="apiKeyHint">
 <small id="apiKeyHint"></small>
-<label class="check" for="apiDefault"><input type="checkbox" id="apiDefault">设为面板默认引擎</label>
-<small>未勾选时，新面板默认使用 Codex AI。全局主动模式不受影响。</small>
+<label class="check" for="apiDefault"><input type="checkbox" id="apiDefault" checked>优先使用自定义 API（推荐）</label>
+<small>取消勾选后，下次打开面板时默认使用本地规则。</small>
 </div>
 <p id="apiStorage" class="note"></p>
 <p id="apiError" role="alert" hidden></p>
@@ -143,7 +150,7 @@
 </dialog>
 <dialog id="confirm">
 <div class="top"><h2 id="selected">复制技能请求</h2><button class="plain close">返回</button></div>
-<label class="note" for="draft" id="draftLabel">请先安装技能。将下方请求放入 Codex，发送后查看模型生成的定向版。</label>
+<label class="note" for="draft" id="draftLabel">请先安装技能。将下方请求放入 Codex，发送后查看优化结果。</label>
 <textarea id="draft" rows="8" spellcheck="false"></textarea>
 <p id="destNote" class="note"></p>
 <div class="bar"><button id="copyBtn" class="choice"><svg><use href="#copy"/></svg>复制文本</button><button id="openBtn" class="primary">预填新会话</button></div>
@@ -157,25 +164,24 @@
 <ol class="walkthrough">
 <li><strong>写下需求</strong><p>写清想做什么、需要保留什么。点「试用示例」可以从会议记录开始，再点一次可切换示例。</p></li>
 <li><strong>选择方向，点「一键优化」</strong><p id="helpEngine"></p><p>需要保留原话可选「忠实整理」。选「自定义」可以写下具体要求，例如“保留课堂问答，只改错别字”。</p></li>
-<li><strong>检查定向版，再决定怎么用</strong><p id="helpResult"></p><p>下一条需求可以直接替换框内文字，再点「一键优化」。也可以点右上角「清空」从头写。点「取消本轮优化」可回到本轮原始需求。</p></li>
+<li><strong>对照原文检查结果</strong><p id="helpResult"></p><p>「清空结果」保留原文。修改「修改前」的内容或点「清空」会清除旧结果。</p></li>
 </ol>
 <h3>常见问题</h3>
-<details><summary>三种引擎怎么选？</summary>
-<p><strong>Codex AI</strong> 使用已登录的 Codex CLI 生成内容，消耗 Codex 额度。轻度只做小幅润色，标准兼顾措辞与结构，深度会更细致地梳理目标和限制。</p>
-<p><strong>自定义 API</strong> 将需求和偏好发送给你指定的服务，按该服务计费。本机智能面板可逐段显示结果，会话面板在生成结束后显示。</p>
+<details><summary>优化引擎怎么选？</summary>
+<p><strong>自定义 API（推荐）</strong> 使用你选择的服务和模型，按服务商规则计费。本机智能面板支持流式预览，会话面板在生成结束后显示。轻度侧重润色，标准兼顾措辞和结构，深度会进一步梳理目标与限制。</p>
 <p><strong>本地规则</strong> 只在当前页面整理文字，无需联网。手动选择方向，不提供智能识别、强度或多轮修订。</p></details>
 <details><summary>怎样修改全局提示词？</summary>
 <p>在本机智能面板点「全局提示词」，或在 Prompt-Lens.cmd 中选 9。修改预填内容后点「保存」。恢复时先点「恢复默认」再保存。面板与技能共享优化偏好，不会改变 Codex 全局指令。</p></details>
 <details><summary>如何连接 DeepSeek 或其他 API？</summary>
-<p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。勾选「设为面板默认引擎」后，下次启动会自动选中。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
+<p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。已保存的配置可以点「更改 API 设置」修改。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
 <p>如果当前页面不能配置，请解压完整项目，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。密钥只填在设置页。</p></details>
 <details><summary>如何修改结果或停止生成？</summary>
-<p>「一键优化」只优化主框当前的文字，从第 1 轮开始。使用 AI 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
+<p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。当前引擎会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
 <p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>
 <details><summary>「复制技能请求」有什么用？</summary>
-<p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会结合会话内容生成定向版。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
+<p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会结合会话内容生成提示词。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
 </dialog>
 <script>/* ENGINE */</script>
 <script>/* AI */</script>

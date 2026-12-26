@@ -12,7 +12,7 @@ const panel = op => call('panel-setup.mjs', op);
 try {
   for (;;) {
     console.log(`
-  Prompt Lens  ·  安装与配置
+  Prompt Lens 2.6.0  ·  安装与配置
 
   1  安装或切换到主动模式     2  安装或切换到被动模式
   3  设置默认优化方向         4  检查技能状态
@@ -22,7 +22,9 @@ try {
  11  开启左侧入口            12  关闭左侧入口
   0  退出
 
-  左侧入口随 Codex 加载，点击后打开。右侧会话入口独立保留。
+  推荐先选 2 安装技能，再选 5 注册会话面板。左侧入口可另选 11 开启。
+  选 8 打开智能面板，在「API 设置」接入自己的服务，或选择本地规则。
+  面板可检查更新。点「一键更新」即可升级已安装的技能和会话面板。
 `);
     const option = (await reader.question('请选择数字并按回车 > ')).trim();
     if (option === '0' || !option) break;

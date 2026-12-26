@@ -3,16 +3,16 @@
 import { once } from 'node:events';
 import { lstatSync, readFileSync } from 'node:fs';
 import { stdin, stdout } from 'node:process';
-import { optimize, inputSchema } from './optimizer.mjs';
+import { inputSchema } from './optimizer.mjs';
 
 const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.5.0' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.6.0' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v11.html';
+const uri = 'ui://prompt-lens/panel-v12.html';
 const mimeType = 'text/html;profile=mcp-app';
 const resource = { uri, mimeType, name: 'prompt-lens-panel', title: 'Prompt Lens' };
 // Only the installed copy has a sidebar preference. Check it once per MCP
@@ -45,9 +45,10 @@ const tool = {
 const optimizeTool = {
   name: 'optimize_prompt',
   title: '优化提示词',
-  description: '仅供 Prompt Lens 面板在用户点击优化后调用。默认使用 Codex，选择自定义 API 时交给已配置的模型。生成一份定向版提示词，消耗模型用量。',
+  description: '仅供 Prompt Lens 面板在用户点击优化后调用。仅发送至用户配置的自定义 API，生成一份优化后的提示词。',
   inputSchema: {
     ...inputSchema,
+    required:[...(inputSchema.required || []),'engine','apiEndpoint','apiModel'],
     properties: {
       ...inputSchema.properties,
       engine: { type: 'string', enum: ['api'] },
@@ -68,7 +69,7 @@ const statusTool = {
 };
 // The global page has its own chat context. Give it a distinct resource
 // so it cannot accidentally append to the wrong conversation.
-const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v11.html' };
+const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v12.html' };
 const homeTool = {
   ...tool, name:'open_prompt_lens_home', description:'从主导航打开独立的 Prompt Lens 工作区。',
   _meta: {
@@ -76,7 +77,21 @@ const homeTool = {
     'openai/ui': { entrypoints: [{type:'global'}] }
   }
 };
-const tools = [tool, optimizeTool, statusTool];
+const openSettingsTool = {
+  ...statusTool, name:'open_lens_settings', title:'更改 API 设置',
+  description:'用户点击后提供临时本机设置页，不传递密钥。',
+  annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+};
+const updateTool = {
+  name:'lens_updates', title:'Prompt Lens 更新',
+  description:'仅供面板使用。检查正式版、设置自动提醒，或在用户点击一键更新后安装指定的正式版。',
+  inputSchema:{type:'object',additionalProperties:false,required:['op'],properties:{
+    op:{type:'string',enum:['poll','check','status','auto','install']},version:{type:'string'},enabled:{type:'boolean'}
+  }},
+  annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true},
+  _meta:{ui:{visibility:['app']}}
+};
+const tools = [tool, optimizeTool, statusTool, openSettingsTool, updateTool];
 const resources = [resource];
 if (showHome()) { tools.push(homeTool); resources.push(homePage); }
 
@@ -170,7 +185,7 @@ async function runOptimization(job, args) {
   let result;
   try {
     const { signal } = job.controller;
-    const data = args.engine === 'api' ? await useApi(args, signal) : await optimize(args, { signal });
+    const data = await useApi(args, signal);
     if (!record(data) || Object.keys(data).length !== 2 ||
         ![data.prompt, data.direction].every(value => typeof value === 'string' && value.trim())) {
       throw new Error('Invalid model result');
@@ -190,14 +205,10 @@ async function runOptimization(job, args) {
 function begin(id, args, complete) {
   if (inputSchema.properties && Object.keys(args).some(key => !Object.hasOwn(optimizeTool.inputSchema.properties, key)))
     return complete(textResult('请求包含不支持的字段。', true));
-  if (Object.hasOwn(args, 'engine') && args.engine !== 'api')
+  if (args.engine !== 'api')
     return complete(textResult('不支持该优化引擎。', true));
-  if (args.engine === 'api') {
-    if (![args.apiEndpoint, args.apiModel].every(value => typeof value === 'string' && value.trim()))
-      return complete(textResult('缺少 API 地址或模型，请刷新面板后重试。', true));
-  } else if (Object.hasOwn(args, 'apiEndpoint') || Object.hasOwn(args, 'apiModel')) {
-    return complete(textResult('请先选择自定义 API 引擎。', true));
-  }
+  if (![args.apiEndpoint, args.apiModel].every(value => typeof value === 'string' && value.trim()))
+    return complete(textResult('缺少 API 地址或模型，请刷新面板后重试。', true));
   if (active) return complete(textResult('已有优化正在进行，请稍后重试。', true));
   const job = { id, complete, controller: new AbortController() };
   active = job;
@@ -205,6 +216,38 @@ function begin(id, args, complete) {
   job.timer = setTimeout(() => cancel(job, true), 55_000);
   // Do not await here. The transport must keep reading notifications and pings.
   void runOptimization(job, args);
+}
+
+let localPage;
+async function settingsPage() {
+  if (!localPage) {
+    const job = import('./web.mjs').then(({startServer})=>startServer({idleMs:900000,draftWriter:null}));
+    localPage = job;
+    try {
+      const page = await job;
+      const clear = () => { if (localPage === job) localPage = undefined; };
+      page.server.once('close',clear);
+      if (stopping) await page.close();
+    } catch (error) { localPage = undefined; throw error; }
+  }
+  const page = await localPage;
+  return {url:page.url+'#api'};
+}
+const utilities = new Map();
+async function utility(id, name, args, complete) {
+  const controller = new AbortController();
+  utilities.set(id,controller);
+  let result;
+  try {
+    const data = name === updateTool.name ?
+      await (await import('./updates.mjs')).updateRequest(args,controller.signal) : await settingsPage();
+    result = structured(data);
+  } catch (error) {
+    result = textResult(error?.publicMessage || '操作未完成，请在本机智能面板重试。',true);
+  }
+  if (utilities.get(id) !== controller) return;
+  utilities.delete(id);
+  send(complete(result));
 }
 
 function handle(message) {
@@ -216,11 +259,13 @@ function handle(message) {
     if (method === 'notifications/cancelled') {
       if (active && params?.requestId === active.id) cancel(active);
       statusReads.delete(params?.requestId);
+      utilities.get(params?.requestId)?.abort();
+      utilities.delete(params?.requestId);
     }
     return;
   }
   if (!Number.isInteger(id) && typeof id !== 'string') return failure(null, -32600, 'Invalid ID');
-  if (active?.id === id || statusReads.has(id)) return failure(null, -32600, 'Duplicate request ID');
+  if (active?.id === id || statusReads.has(id) || utilities.has(id)) return failure(null, -32600, 'Duplicate request ID');
   const invalid = (reason = 'Invalid params') => failure(id, -32602, reason);
   const ok = result => ({ jsonrpc: '2.0', id, result });
   if (!record(params) || (params._meta !== undefined && !record(params._meta))) return invalid();
@@ -286,6 +331,12 @@ function handle(message) {
       const { arguments: args = {} } = params;
       if (!record(args)) return invalid();
       if (params.name === optimizeTool.name) return begin(id, args, complete);
+      if (params.name === updateTool.name || (params.name === openSettingsTool.name && !Object.keys(args).length)) {
+        if (utilities.size >= 8) return complete(textResult('请求太多，请稍后再试。',true));
+        if (active && args.op === 'install') return complete(textResult('请等待优化完成再更新。',true));
+        void utility(id,params.name,args,complete);
+        return;
+      }
       if (Object.keys(args).length > 0) return complete(textResult('此工具不接受参数，请使用 {}。', true));
       if (params.name === statusTool.name) {
         if (statusReads.size >= 30) return complete(textResult('读取设置过于频繁，请稍后重试。', true));
@@ -311,6 +362,9 @@ let stopping = false;
 function shutdown() {
   stopping = true;
   statusReads.clear();
+  for (const job of utilities.values()) job.abort();
+  utilities.clear();
+  localPage?.then(page=>page.close()).catch(()=>{});
   if (active) cancel(active);
   stdin.destroy();
 }

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const server = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const filename = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v11.html';
+const uri = 'ui://prompt-lens/panel-v12.html';
 const name = 'open_prompt_lens';
 const optimizeName = 'optimize_prompt';
 const statusName = 'api_status';
@@ -50,8 +50,8 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.equal(init.protocolVersion, '2025-06-18');
   assert.deepEqual(init.capabilities, { resources: {}, tools: {} });
   assert.deepEqual(ping, {});
-  assert.equal(list.tools.length, 3);
-  assert.equal(init.serverInfo.version, '2.5.0');
+  assert.equal(list.tools.length, 5);
+  assert.equal(init.serverInfo.version, '2.6.0');
   const tool = list.tools[0];
   assert.equal(tool.name, name);
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -66,7 +66,7 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.equal(optimization.annotations.idempotentHint, false);
   assert.equal(optimization.inputSchema.type, 'object');
   assert.equal(optimization.inputSchema.properties.previous.type, 'string');
-  assert.match(optimization.description, /一份定向版/);
+  assert.match(optimization.description, /自定义 API/);
   for (const field of ['text', 'direction', 'custom', 'strength', 'previous', 'feedback', 'apiEndpoint', 'apiModel']) {
     assert.ok(Object.hasOwn(optimization.inputSchema.properties, field), field);
   }
@@ -196,6 +196,7 @@ function mockClient(t, shortenTimer = false, api = null) {
     globalThis.setTimeout = (fn, ms, ...rest) => original(fn, ms === 55000 ? 250 : ms, ...rest);
   `;
   writeFileSync(join(folder, 'optimizer.mjs'), stub + (shortenTimer ? timer : ''));
+  if (!api) api = { settings:apiStub.settings, direct:"export { optimize as directOptimize } from './optimizer.mjs';" };
   if (api) {
     writeFileSync(join(folder, 'settings.mjs'), api.settings);
     writeFileSync(join(folder, 'direct.mjs'), api.direct);
@@ -274,7 +275,7 @@ const apiStub = {
     export async function directOptimize(input, {config, signal}) {
       writeFileSync(new URL('./called', import.meta.url), 'yes');
       if (config.key !== '${secret}' || !(signal instanceof AbortSignal)) throw Error('invalid call');
-      if (input.text === 'pending') return optimize(input, {signal});
+      if (input.text === 'pending' || input.text === '重试') return optimize(input, {signal});
       if (input.text === 'leaky-error') throw Object.assign(Error(config.key), {publicMessage:config.key});
       if (input.text === 'leaky-result') return {prompt:config.key, direction:'code'};
       if (input.text === 'leaky-extra') return {prompt:'ok', direction:'code', key:config.key};
@@ -366,9 +367,9 @@ test('MCP only dispatches explicitly selected API requests with matching current
   assert.deepEqual(JSON.parse(good.content[0].text), good.structuredContent);
   assert.ok(!JSON.stringify(good).includes(secret));
   assert.equal(client.marker('called'), true);
-  // Even when the settings report defaultApi, no engine means the existing Codex path.
+  // Missing engine must never launch a CLI or send data via an implicit route.
   client.send(request('codex', 'tools/call', params('默认路径')));
-  assert.equal((await client.read('codex')).structuredContent.prompt, '默认路径');
+  assert.equal((await client.read('codex')).isError, true);
   await client.end();
 });
 
@@ -384,7 +385,7 @@ test('MCP API output never reflects keys in provider diagnostics or malformed re
   await client.end();
 });
 
-test('MCP API shares the Codex deadline and does not issue requests after immediate cancellation', async t => {
+test('MCP API enforces a deadline and does not issue requests after immediate cancellation', async t => {
   const client = mockClient(t, true, apiStub);
   client.send(request('cancelled', 'tools/call', apiParams('noop')),
     rpc(undefined, 'notifications/cancelled', {requestId:'cancelled'}),
@@ -396,7 +397,7 @@ test('MCP API shares the Codex deadline and does not issue requests after immedi
   assert.equal(expired.isError, true);
   assert.match(expired.content[0].text, /超时/);
   client.assertAborted();
-  client.send(request(3, 'tools/call', params('重试')));
+  client.send(request(3, 'tools/call', apiParams('重试')));
   assert.equal((await client.read(3)).structuredContent.prompt, '重试');
   await client.end();
 });
@@ -404,7 +405,7 @@ test('MCP API shares the Codex deadline and does not issue requests after immedi
 test('MCP mock forwards the previous prompt and feedback, returning one prompt and direction', async t => {
   const client = mockClient(t);
   // A new server process may receive a modern call without a prior tools/list.
-  const refinement = params('整理笔记\n保留数字 📚');
+  const refinement = apiParams('整理笔记\n保留数字 📚');
   Object.assign(refinement.arguments, {
     strength: 'deep', direction: 'custom', custom: '保留老师语气',
     previous: '上轮定向版', feedback: '再精简'
@@ -413,11 +414,11 @@ test('MCP mock forwards the previous prompt and feedback, returning one prompt a
   const result = await client.read('first');
   assert.equal(result.isError, false);
   assert.equal(result.resultType, 'complete');
-  const expected = { prompt: JSON.stringify(refinement.arguments), direction: 'custom' };
+  const expected = { prompt: JSON.stringify({ ...refinement.arguments,engine:undefined,apiEndpoint:undefined,apiModel:undefined }), direction: 'custom' };
   assert.deepEqual(result.structuredContent, expected);
   assert.deepEqual(JSON.parse(result.content[0].text), expected);
   assert.ok(!JSON.stringify(result).includes('private diagnostic'));
-  client.send(...legacy(), rpc(1, 'tools/list'), rpc(2, 'tools/call', params('旧版调用')));
+  client.send(...legacy(), rpc(1, 'tools/list'), rpc(2, 'tools/call', apiParams('旧版调用')));
   await client.read(0);
   assert.equal((await client.read(1)).tools[1].inputSchema.title, 'isolated stub');
   const old = await client.read(2);
@@ -429,7 +430,7 @@ test('MCP mock forwards the previous prompt and feedback, returning one prompt a
 test('MCP mock masks internal errors and malformed results, preserves safe messages', async t => {
   const client = mockClient(t);
   for (const text of ['public', 'internal', 'malformed', 'legacy', 'mixed', 'blank']) {
-    client.send(request(text, 'tools/call', params(text)));
+    client.send(request(text, 'tools/call', apiParams(text)));
     const result = await client.read(text);
     assert.equal(result.isError, true);
     assert.equal(result.structuredContent, undefined);
@@ -442,15 +443,16 @@ test('MCP mock masks internal errors and malformed results, preserves safe messa
 test('MCP mock keeps ping and panel responsive, limits concurrency and cancels only the specified id', async t => {
   const client = mockClient(t);
   const cancel = requestId => rpc(undefined, 'notifications/cancelled', { requestId });
-  client.send(request(1, 'tools/call', params('pending')), request(2, 'ping'),
-    request(3, 'tools/call', { name }), cancel('1'), request(4, 'tools/call', params('busy')));
+  client.send(request(1, 'tools/call', apiParams('pending')), request(2, 'ping'),
+    request(3, 'tools/call', { name }), cancel('1'), request(4, 'tools/call', apiParams('busy')));
   assert.equal((await client.read(2)).resultType, 'complete');
   assert.equal((await client.read(3)).isError, false);
   const busy = await client.read(4);
   assert.equal(busy.isError, true);
   assert.match(busy.content[0].text, /已有优化/);
   // The stale promise resolves after cancellation. It must not write another frame.
-  client.send(cancel(1), request(1, 'tools/call', params('新的需求')));
+  await new Promise(resolve=>setTimeout(resolve,100));
+  client.send(cancel(1), request(1, 'tools/call', apiParams('新的需求')));
   assert.equal((await client.read(1)).structuredContent.prompt, '新的需求');
   client.assertAborted();
   await client.end();
@@ -458,28 +460,52 @@ test('MCP mock keeps ping and panel responsive, limits concurrency and cancels o
 
 test('MCP mock aborts at its deadline, replies once, then accepts a new request', async t => {
   const client = mockClient(t, true);
-  client.send(request(1, 'tools/call', params('pending')));
+  client.send(request(1, 'tools/call', apiParams('pending')));
   const expired = await client.read(1);
   assert.equal(expired.isError, true);
   assert.match(expired.content[0].text, /超时/);
   client.assertAborted();
-  client.send(request(2, 'tools/call', params('重试')));
+  client.send(request(2, 'tools/call', apiParams('重试')));
   assert.equal((await client.read(2)).structuredContent.prompt, '重试');
   await client.end();
 });
 
 test('MCP mock aborts unfinished work on stdin EOF without emitting a reply', async t => {
   const client = mockClient(t);
-  client.send(...legacy(), rpc(1, 'tools/call', params('pending')), rpc(2, 'ping'));
+  client.send(...legacy(), rpc(1, 'tools/call', apiParams('pending')), rpc(2, 'ping'));
   await client.read(0);
   await client.read(2);
+  await new Promise(resolve=>setTimeout(resolve,100));
   await client.end();
   client.assertAborted();
 });
 
 test('MCP mock signal handler stops an in-flight request without leaking a stack trace', async t => {
   const client = mockClient(t);
-  client.send(request(1, 'tools/call', params('terminate')));
+  client.send(request(1, 'tools/call', apiParams('terminate')));
   await client.end(false);
   client.assertAborted();
+});
+
+test('settings bridge returns only a reusable loopback URL and shuts down with the MCP process',async t=>{
+  const folder=mkdtempSync(join(tmpdir(),'lens-edit-'));
+  const child=spawn(process.execPath,[server],{windowsHide:true,env:{...process.env,CODEX_HOME:folder}});
+  const closed=once(child,'exit');
+  t.after(async()=>{ if(child.exitCode===null) child.kill(); await closed; rmSync(folder,{recursive:true,force:true}); });
+  const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  let id=0;
+  async function call(name,args={}) {
+    child.stdin.write(JSON.stringify(request(++id,'tools/call',{name,arguments:args}))+'\n');
+    return JSON.parse((await lines.next()).value).result;
+  }
+  const first=await call('open_lens_settings');
+  assert.match(first.structuredContent.url,/^http:\/\/127\.0\.0\.1:\d+\/#api$/);
+  assert.deepEqual((await call('open_lens_settings')).structuredContent,first.structuredContent);
+  assert.equal((await call('open_lens_settings',{url:'https://example.invalid'})).isError,true);
+  const page=await (await fetch(first.structuredContent.url)).text();
+  assert.ok(page.includes('id="apiChange"')&&!page.includes('<meta name="lens-draft"'));
+  assert.equal((await call('lens_updates',{op:'status'})).structuredContent.auto,true);
+  assert.equal((await call('lens_updates',{op:'install',version:'../other'})).isError,true);
+  child.stdin.end();
+  assert.equal((await closed)[0],0);
 });

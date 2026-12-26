@@ -1,4 +1,4 @@
-# Prompt Lens 2.5.0 实现方案与项目结构
+# Prompt Lens 2.6.0 实现方案与项目结构
 
 ## 1. 设计和工具来源
 
@@ -29,20 +29,22 @@ codex-prompt-lens/
 │   ├── web.mjs                   本机 HTTP 入口
 │   ├── draft.mjs                 Windows 当前会话输入框定位和写入
 │   ├── server.mjs                会话内 MCP Apps 的 stdio 入口
-│   ├── optimizer.mjs             共用输入校验与 Codex CLI 优化器
+│   ├── optimizer.mjs             模型请求校验和全局提示词存储
 │   ├── direct.mjs                Chat Completions 请求、流式响应校验和连接测试
 │   ├── transport.mjs             Windows 下 DeepSeek 官方接口的代理选择和 HTTPS 传输
 │   ├── settings.mjs              地址规范化、密钥保护与配置管理
 │   ├── api-cli.mjs               供技能显式调用的单次 API 入口
-│   └── output-schema.json        定向提示词与方向的输出约束
+│   ├── updates.mjs               正式版本查询、安装清单校验、备份与升级
+│   └── output-schema.json        旧版兼容清单文件
 ├── panel/
 │   ├── template.html · style.css 输入、API 设置、预览、反馈与确认
 │   ├── ai.js                     本机 HTTP、流式结果与宿主工具转发
 │   ├── engine.js                 离线规则
 │   ├── prompt.js                 全局提示词编辑、保存与恢复默认
-│   ├── ui.js                     生成、续改、取消、编辑与回填
+│   ├── ui.js                     双框编辑、生成、续改、取消与回填
+│   ├── updates.js · updates.css   自动检查、版本提示与一键更新
 │   └── index.html                构建后的单文件页面
-├── scripts/                      global.md、菜单、构建与浏览器验证
+├── scripts/                      菜单、构建、pack-update.mjs 与浏览器验证
 ├── tests/                        Node.js 回归测试
 ├── docs/                         架构、使用说明与验证记录
 └── .github/workflows/test.yml    跨平台测试
@@ -99,39 +101,37 @@ flowchart TD
 
 ## 5. 面板与优化接口
 
-同一份 [HTML](../panel/index.html) 由三种入口加载。面板只读取自己的输入框。提交前可查看引擎和目标服务。切换引擎、保存设置和读取状态均不会提交原始需求。
+同一份 [HTML](../panel/index.html) 由三种入口加载。面板只读取自己的输入框。提交前可在「API 设置」核对目标服务和模型。切换引擎、保存设置和读取状态均不会提交原始需求。
 
 | 入口 | 调用路径 | 结果与时限 |
 | --- | --- | --- |
-| 本机智能面板 | `launch.mjs` 启动 `web.mjs`，浏览器通过同源 `POST /api/optimize` 请求优化 | Codex AI 整段返回，限时 120 秒。自定义 API 支持流式预览，模型请求限时 90 秒 |
-| Codex 会话面板 | `open_prompt_lens` 提供页面，宿主转发 `optimize_prompt` | 两种模型都在生成结束后返回，服务限时 55 秒 |
+| 本机智能面板 | `launch.mjs` 启动 `web.mjs`，浏览器通过同源 `POST /api/optimize` 请求优化 | 自定义 API 支持流式预览，模型请求限时 90 秒 |
+| Codex 会话面板 | `open_prompt_lens` 提供页面，宿主转发 `optimize_prompt` | 自定义 API 在生成结束后返回，服务限时 55 秒 |
 | 本地规则 | 以上两种面板或直接打开静态 HTML，调用 [engine.js](../panel/engine.js) | 在页面内生成定向版，不向模型提交材料。支持五种手选方向，无强度、智能识别和反馈精修 |
 
 ### 模型请求
 
-两种模型共用 [validateInput](../mcp/optimizer.mjs)。初次请求必须给出 `text`、`direction`、`strength`。长度按 UTF-16 码元计。
+自定义 API 通过 [validateInput](../mcp/optimizer.mjs) 校验参数。初次请求必须给出 `text`、`direction`、`strength`。长度按 UTF-16 码元计。
 
 | 字段 | 含义与约束 |
 | --- | --- |
-| `text` | 一键优化取主框当前文字作为新原文，继续优化沿用本条需求的原文。最多 20,000 |
+| `text` | 一键优化取「修改前」当前文字作为新原文，继续优化沿用本条需求的原文。最多 20,000 |
 | `direction` | 面板默认 `auto`，也可选 `balanced`、`code`、`writing`、`faithful`、`custom` |
 | `custom` | 选 `custom` 时必填，最多 1,500 |
 | `strength` | `light` 轻度、`standard` 标准或 `deep` 深度，面板默认标准 |
 | `previous` | 上轮定向版全文字符串，最多 30,000。继续优化时与 `feedback` 成对提交 |
 | `feedback` | 本轮修改要求，最多 3,000 |
-| `engine`、`apiEndpoint`、`apiModel` | HTTP 与 MCP 默认省略这三项，使用 Codex AI。仅在使用自定义 API 时同时提交 `"api"`、已保存的完整地址和模型 ID |
+| `engine`、`apiEndpoint`、`apiModel` | HTTP 与 MCP 模型请求均须同时提交 `"api"`、已保存的完整地址和模型 ID |
 
-API 路径会先比对地址和模型。一旦配置与页面显示的目标不一致，拒绝请求并提示刷新。服务在校验优化内容前剥离这三个路由字段，不接受任意新地址、密钥或未知选项。两种引擎都返回 `{prompt, direction}`，其中 `prompt` 是一份非空字符串，最多 30,000。手选方向原样返回。使用 `auto` 时，Codex 返回识别后的方向，自定义 API 让模型按内容选择方向，返回字段仍为 `auto`。
-
-**Codex AI** 使用本机 Codex CLI 登录和额度，在临时空目录运行只读的 `codex exec`。通过标准输入传入材料，忽略个人配置并禁用 shell 工具、网页搜索、子代理、记忆读取及钩子，按[输出格式](../mcp/output-schema.json)校验结果。取消或超时时请求终止子进程。
+API 路径会先比对地址和模型。一旦配置与页面显示的目标不一致，拒绝请求并提示刷新。服务在校验优化内容前剥离这三个路由字段，不接受任意新地址、密钥或未知选项。完整结果为 `{prompt, direction}`，其中 `prompt` 是一份非空字符串，最多 30,000。手选方向原样返回。使用 `auto` 时，自定义 API 让模型按内容选择方向，返回字段仍为 `auto`。
 
 **自定义 API** 由 [direct.mjs](../mcp/direct.mjs) 调用 OpenAI 兼容的 Chat Completions 接口。请求携带 `model`、`stream: true` 和两条消息。固定的编辑指令置于 system，包含原文、方向、强度、全局提示词和可选反馈的 JSON 置于 user。有密钥时通过 `Authorization: Bearer` 发送给选定服务。请求禁用重定向，不带浏览器 Cookie，不提供工具，不调用 Codex CLI。服务商收到的内容和用量按其规则处理。
 
 解析器接受 SSE 增量和整段 JSON，只提取一份回答中的正文，拒绝工具调用、拒答、截断、格式异常及超过 12 MiB 的上游响应。检测到完整密钥被原样回显时中断，跨片段也会检查。对外返回简短错误信息，不透传服务商的原始错误。面板收到完整结果前不开放回填和复制，出错或取消时恢复原文或上轮结果与反馈。
 
-面板用同一张编辑卡显示原文、加载动画、流式正文和最终定向版。[界面脚本](../panel/ui.js)的 `renderSlot()` 根据当前请求和已完成轮数更新卡片。加载和可编辑的结果区只覆盖文本框，保留用户调整后的高度。复制和回填直接读取结果框的当前值。
+[界面脚本](../panel/ui.js)将「修改前」和「修改后」分开管理。原文在生成期间保持可见，加载动画、流式正文和最终结果都在「修改后」显示。复制和回填读取编辑后的结果。「清空结果」保留原文，「清空」重置两框。
 
-- **一键优化** 在结果出现后仍可用。点击它或在主框按 `Ctrl / ⌘ + Enter` 时，面板把当前文字作为新需求，轮次从 1 开始，沿用所选参数。模型请求不携带 `previous` 和 `feedback`。
+- **一键优化** 在结果出现后仍可用。点击它或在「修改前」按 `Ctrl / ⌘ + Enter` 时，面板以「修改前」的文字为新需求，轮次从 1 开始，沿用所选参数。模型请求不携带 `previous` 和 `feedback`。
 - **继续优化** 沿用本条需求的原文，将编辑后的结果和反馈分别作为 `previous` 和 `feedback`。修订期间保留反馈，直到新的完整结果通过校验才清空。
 
 仅在请求源为 `https://api.deepseek.com`，且模型名为 `deepseek-flash`、`deepseek-v4-flash` 或 `deepseek-v4-pro` 时，项目额外传 `{"thinking":{"type":"disabled"}}`。其他模型或代理地址不附加这个参数。参见 [DeepSeek 调用示例](https://api-docs.deepseek.com/zh-cn/)与[思考模式说明](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)。
@@ -140,18 +140,18 @@ Windows 访问 DeepSeek 官方 HTTPS 服务时，[传输模块](../mcp/transport
 
 ### 本机 HTTP 与会话工具
 
-- [浏览器服务](../mcp/web.mjs)仅监听 `127.0.0.1` 随机端口，空闲两小时退出。`GET /` 提供不缓存的页面，将连接策略限定为同源，并注入本次启动令牌。POST 校验 Host、Origin、`X-Lens-Token` 和 JSON 类型，拒绝跨站请求及页面嵌套。每个请求体最多 512 KiB。同一进程一次处理一项设置或优化请求。
+- [浏览器服务](../mcp/web.mjs)仅监听 `127.0.0.1` 随机端口，空闲两小时退出。`GET /` 提供不缓存的页面，将连接策略限定为同源，并注入本次启动令牌。POST 校验 Host、Origin、`X-Lens-Token` 和 JSON 类型，拒绝跨站请求及页面嵌套。每个请求体最多 512 KiB。同一进程一次处理一项设置或优化请求。更新检查独立处理。
 - `POST /api/settings` 接受 `op` 为 `status`、`save` 或 `clear` 管理配置。仅保存时另传 `endpoint`、`model`、`key`、`defaultApi`。响应限定为 `configured`、`endpoint`、`model`、`hasKey`、`defaultApi`、`editable`、`storage`，不返回密钥。
 - `POST /api/settings` 的 `test` 操作只接收当前已保存配置的 `apiEndpoint` 和 `apiModel`，目标不一致则拒绝。仅支持官方 DeepSeek 路径，固定查询 `GET /models` 与 `GET /user/balance`，仅返回 `message` 或 `error`。不会发送提示词，不返回金额、密钥或上游原始报错。
 - `POST /api/draft` 仅接受 `text`，限 31,000 个 UTF-16 码元。服务使用自身地址校验目标地址，沿用同源验证、令牌和并发限制。对已处理或无法确认的相同内容，缓存加盐摘要 5 秒防止重复。Windows 下的 [draft.mjs](../mcp/draft.mjs) 通过标准输入将文字交给固定的 PowerShell 辅助程序。它只针对打包的 Codex 桌面窗口，在前台面板、焦点、原生编辑框和草稿状态均匹配时才尝试写入。仅返回状态，失败不自动重试。
-- `POST /api/optimize` 对 Codex 返回 JSON，对自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
-- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v11.html`。`open_prompt_lens` 只打开会话面板。安装副本在启动时检查 `sidebar.enabled`，启用后再提供仅限应用可见的 `open_prompt_lens_home` 和独立资源 `ui://prompt-lens/home-v11.html`。左侧页面不向会话写入草稿。`api_status` 只读并强制 `editable: false`。`optimize_prompt` 只允许一个优化任务同时运行。后两项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
+- `POST /api/optimize` 为自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
+- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v12.html`。`open_prompt_lens` 只打开会话面板。安装副本在启动时检查 `sidebar.enabled`，启用后再提供仅限应用可见的 `open_prompt_lens_home` 和独立资源 `ui://prompt-lens/home-v12.html`。左侧页面不向会话写入草稿。`api_status` 只读并强制 `editable: false`。`open_lens_settings` 在同一个服务进程中临时启动仅监听回环地址的设置页，空闲 15 分钟后关闭。`lens_updates` 处理版本检查、自动检查设置与安装。`optimize_prompt` 只允许一个优化任务同时运行。这四项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
 
 ## 6. 配置存储与单次 CLI
 
 [设置模块](../mcp/settings.mjs)只允许 HTTPS，`localhost`、`127.0.0.1`、`[::1]` 可用 HTTP 且密钥可空。地址不允许账号、密码、查询参数或片段。规范化后的地址最长 1,500，模型名最长 250，密钥最多 8,192 个可打印的非空格 ASCII 字符。地址不变时留空密钥沿用已有值，更换远程地址时必须重新填写。
 
-Windows 将配置单独写入 `$CODEX_HOME/prompt-lens/custom-api.json`。地址、模型与默认引擎标志可读，密钥与完整地址一起经过 [DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 保护。使用密钥时再次核对地址。加密失败时停止保存，不回退到明文。此保护针对静态文件，同一用户身份运行的其他程序也可能解密。本机服务会在进程内缓存解密后的密钥。其他系统仅在当前服务进程内保存设置，独立启动的 MCP 服务和单次 CLI 无法共享。
+Windows 将配置单独写入 `$CODEX_HOME/prompt-lens/custom-api.json`。地址、模型与默认引擎标志可读，密钥与完整地址一起经过 [DPAPI CurrentUser](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope) 保护。使用密钥时再次核对地址。加密失败时停止保存，不回退到明文。此保护针对静态文件，同一用户身份运行的其他程序也可能解密。本机服务会在进程内缓存解密后的密钥。其他系统仅在当前服务进程内保存设置。从 MCP 面板打开本机设置页时，两者共享同一进程。独立启动的本机面板和单次 CLI 无法共享该内存。
 
 [单次 CLI](../mcp/api-cli.mjs) 可在项目根目录用 `node mcp/api-cli.mjs --status` 查询 `{configured, endpoint, model}`。仅在已配置并核对目标后，向 `node mcp/api-cli.mjs` 的标准输入写入一个 UTF-8 JSON 对象，最多 512 KiB。此入口固定使用自定义 API，省略 `engine`。下例适用于已保存预填的 DeepSeek 配置，发送这段示例会调用真实服务。
 
@@ -167,9 +167,20 @@ Windows 将配置单独写入 `$CODEX_HOME/prompt-lens/custom-api.json`。地址
 
 请用 JSON 序列化传递材料，避免把文本或密钥拼入命令行。成功时标准输出只写定向版正文和换行，失败时写入标准错误并以非零状态退出。无需打开浏览器即可使用已保存的 Windows 配置。
 
-## 7. 升级、开发与维护
+## 7. 检查更新与安装
 
-- 技能安装器在 `$CODEX_HOME/prompt-lens/install.json` 记录模式、偏好和文件摘要。更新时按原有模式运行 `node setup.mjs active` 或 `node setup.mjs passive`。安装器先检查路径、冲突和托管内容，备份共享配置，写入失败时尝试回滚。
-- 会话面板通过 `codex mcp add/get/remove` 注册，运行 `$CODEX_HOME/prompt-lens/ui/` 下的独立副本。`node panel-setup.mjs status` 查看版本，`node panel-setup.mjs install` 支持从 1.1、2.0、2.1、2.2.0、2.2.1、2.2.2 或 2.3.0 升级。先按 `ui/panel.json` 核对文件清单与摘要，拒绝未登记的目录冲突或手改受管文件。新版管理十一个发布文件，更新时旧副本保留在同级 `panel-before-*` 目录。修改注册前备份已有的 `config.toml` 到 `prompt-lens/backups/` 下。
-- `node panel-setup.mjs remove` 移除该注册及清单记录的文件，`node setup.mjs uninstall` 单独卸载技能。两者都保留 API 配置。需要清除时，在本机智能面板选择「API 设置 → 忘记配置」。
-- 修改 `panel/` 源码后运行 `node scripts/build.mjs` 重建单文件页面，再运行 `node --test`。浏览器服务需要重启，会话面板需要重新运行安装命令并新建会话。按[验证与发布说明](verification.md)检查发行包，避免提交个人偏好、密钥、用户配置与备份。
+[更新界面](../panel/updates.js)在「使用说明」中显示当前版本、自动检查开关和手动检查入口。发现可用版本后，面板展示更新提醒。关闭面板不会留下常驻更新服务。
+
+- 本机面板向 `POST /api/updates` 发送请求，会话面板通过 `lens_updates` 转发。两者由[同一模块](../mcp/updates.mjs)处理。`status` 查询设置，`auto` 接收布尔值 `enabled`，`poll` 按用户设置自动检查，`check` 手动刷新，`install` 接收用户确认的目标 `version`。
+- 前端打开或重新可见时查询，在页面可见且服务在线时定时复查。后端成功检查的结果缓存 6 小时，连接失败后等待 30 分钟再自动重试。手动检查绕过缓存。关闭自动检查不影响手动查询。
+- 版本来自项目固定仓库的 [GitHub Releases](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases)。只接受形如 `v2.6.1` 的正式版本，按主、次、修订号数值比较。请求中没有用户的提示词、密钥或模型设置。
+- 只有点击 **一键更新** 后才再次核对最新版本和对应的 `prompt-lens-update-v<版本>.json`。下载只接受 GitHub API 和受限的 GitHub 资产域名。附件最大 2 MiB，核对 [GitHub 记录的资产摘要](https://docs.github.com/en/rest/releases/assets)、文件内容的 SHA-256、版本和固定文件清单。这里信任指定仓库的发布权限，摘要用于确认收到的文件与发布资产一致。
+- 只替换通过安装器管理的副本。先检查 `ui/panel.json`、`install.json` 以及原文件摘要，拒绝手工修改、链接和未知路径。写入前备份变更文件到 `$CODEX_HOME/prompt-lens/backups/update-*`，失败时尝试回滚。不执行下载包中的安装脚本。重启后再加载新代码。
+- 升级保留偏好文件、隐式调用策略、全局指令、钩子配置、API 密钥、全局提示词和侧栏设置。原始解压目录保持不变。启动器发现校验通过的已安装面板版本更高时，会从该目录加载智能面板。
+
+## 8. 安装与维护
+
+- 技能安装器在 `$CODEX_HOME/prompt-lens/install.json` 记录版本、模式、偏好和文件摘要。手动升级时在新版完整包运行 `node setup.mjs install`，沿用原有设置。
+- 会话面板通过 `codex mcp add/get/remove` 注册，运行 `$CODEX_HOME/prompt-lens/ui/` 下的独立副本。用 `node panel-setup.mjs status` 查看版本，`node panel-setup.mjs install` 安装或手动升级。安装器管理十二个发布文件，手动升级保留原副本到同级 `panel-before-*` 目录。修改注册前备份已有的 `config.toml`。
+- `node panel-setup.mjs remove` 移除注册和受管文件，`node setup.mjs uninstall` 单独卸载技能。两者均保留 API 配置。需清除配置时，在本机智能面板选择「API 设置 → 更改 API 设置 → 忘记配置」。
+- 修改 `panel/` 源码后运行 `node scripts/build.mjs` 重建单文件页面，再运行 `node --test`。按[验证与发布说明](verification.md)生成完整包和更新附件。

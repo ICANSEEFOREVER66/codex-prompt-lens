@@ -3,39 +3,54 @@
   让你的 Codex 也拥有内置的优化提示词 Skill
 </h1>
 
-<p align="center"><strong>Prompt Lens · 一键优化，在原框改好，再填入 Codex 草稿。</strong></p>
+<p align="center"><strong>Prompt Lens · 用自己的 API 优化提示词，对照原文改好，再填入 Codex 草稿。</strong></p>
 
-<p align="center"><strong>v2.5.0 · 侧栏入口版</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
+<p align="center"><strong>v2.6.0 · 双框对照与一键更新</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
 
-<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/codex-prompt-lens-v2.5.0.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/Prompt-Lens.html">离线网页</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/prompt-lens.skill">仅下载 Skill</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.5.0">更新说明与校验值</a></p>
+<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.6.0/codex-prompt-lens-v2.6.0.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.6.0/Prompt-Lens.html">离线网页</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.6.0/prompt-lens.skill">仅下载 Skill</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.6.0">更新说明与校验值</a></p>
 
-Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。每次只生成一份 **定向版**，你可以直接使用，也可以继续提修改意见。
+Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。**修改前** 保留原文，**修改后** 直接显示一份可编辑的提示词。你可以边对照边改，也可以继续提修改意见。
 
 本项目的创意和部分代码基于 [PromptOptimizer（原项目）](https://github.com/linshenkx/prompt-optimizer)。一键优化和按反馈修订的交互借鉴了该项目。自定义 API 中分离开头 `<think>` 内容的代码改编自 [v2.1.0 的流式处理实现](https://github.com/linshenkx/prompt-optimizer/blob/2a0151ab812d808320d8154ec8e6079d4382cde2/packages/core/src/services/llm/adapters/abstract-adapter.ts#L160-L303)，沿用该版本的 [MIT 许可](https://github.com/linshenkx/prompt-optimizer/blob/2a0151ab812d808320d8154ec8e6079d4382cde2/LICENSE)。
 
 - **想从 Codex 侧栏打开**，下载完整包并[启用侧栏入口](#在-codex-里打开面板)。支持该功能的客户端重启后，可以从左侧打开独立优化页，或在右侧会话面板中处理当前草稿。
-- **想先改好再发**，打开[智能面板](#启动智能面板)，在原输入框里预览、修改和复制。支持回填的环境还可以把结果放进 Codex 草稿，**由你手动发送**。
+- **想先改好再发**，打开[智能面板](#启动智能面板)，选择自己的 API，在「修改后」里预览、编辑和复制。支持回填的环境还可以把结果放进 Codex 草稿，**由你手动发送**。
 - **想让 Codex 结合当前对话优化**，安装 [Codex 技能](#安装-codex-技能)。默认手动调用，普通任务等你明确回复「采用」后才执行。
 
-[三步试用](#三步试用) · [全局提示词](#编辑全局提示词) · [配置自定义 API](#配置自定义-api) · [会话面板与回填](#在-codex-里打开面板) · [常见问题](#常见问题)
+[快速安装](#快速安装) · [离线试用](#离线试用) · [一键更新](#检查与安装更新) · [全局提示词](#编辑全局提示词) · [配置自定义 API](#配置自定义-api) · [会话面板与回填](#在-codex-里打开面板) · [常见问题](#常见问题)
 
-## 三步试用
+## 快速安装
+
+推荐下载 [v2.6.0 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.6.0/codex-prompt-lens-v2.6.0.zip)，解压并准备 [Node.js](https://nodejs.org/) 18.18 或更高版本。将面板注册到 Codex 还需要可用的 Codex CLI。
+
+1. Windows 双击 `Prompt-Lens.cmd`，新用户选 `2` 安装手动调用的聊天技能，再选 `5` 注册会话面板。已有旧版的用户请按[升级说明](#检查与安装更新)保留原模式。
+2. 重启 Codex，打开 Prompt Lens。点 **API 设置**，接入自己的模型。保存后在 **修改前** 输入需求，点 **一键优化**。
+3. 在 **修改后** 对照原文编辑结果，点 **复制** 或 **填入对话框**。填入后由你检查并发送。以后有新版时，面板会提醒你更新这两个已安装的组件。
+
+也可以从解压目录运行命令。只想在浏览器里优化时，可跳过安装，直接[启动智能面板](#启动智能面板)。
+
+```sh
+node setup.mjs install
+node panel-setup.mjs install
+```
+
+## 离线试用
 
 第一次体验可以直接用离线网页。无需安装 Node.js、登录 Codex 或填写 API 密钥。
 
-1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/Prompt-Lens.html)，用浏览器打开。完整包中的 [panel/index.html](panel/index.html) 是同一份网页。
-2. **输入需求**　将「优化引擎」切换为 **本地规则**，点一次 **试用示例**。第一个示例使用「通用」方向。你也可以自己输入需求。
-3. **查看结果**　点 **一键优化**，或按 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。生成后直接在原框里改字，点 **复制** 即可粘贴到常用的 AI 对话框。
+1. **打开网页**　下载 [Prompt-Lens.html](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.6.0/Prompt-Lens.html)，用浏览器打开。完整包中的 [panel/index.html](panel/index.html) 是同一份网页。
+2. **输入需求**　离线网页默认使用 **本地规则**。点一次 **试用示例**。第一个示例使用「通用」方向。你也可以自己输入需求。
+3. **查看结果**　点 **一键优化**，或按 `Ctrl + Enter`（Mac 用 `⌘ + Enter`）。生成后直接在 **修改后** 里改字，点 **复制** 即可粘贴到常用的 AI 对话框。
 
-**下一条怎么开始？** 结果出来后，**一键优化** 仍在框下方。直接把框里的文字换成新需求，再点一次即可。想从空白开始，点框内右上角的 **清空**。想找回本轮原文，点下方的 **取消本轮优化**。
+**下一条怎么开始？** 直接替换「修改前」的文字，再点 **一键优化**。修改原文会清除旧结果。点 **清空结果** 可保留原文，点 **清空** 会清除两框内容。
 
 ### 试用示例 · 整理会议记录
 
-**原始需求**
+**修改前**
 
 > 帮我整理这次会议的记录，只保留决定和待办事项，不要补写没有提到的负责人。
 
-**本地规则生成的定向版**
+**修改后 · 本地规则示例**
 
 ```text
 【任务目标】
@@ -54,16 +69,16 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 如果想让 AI 自动判断优化方向，或根据反馈继续修改，使用完整包里的智能面板。面板可独立运行，无需安装技能。
 
-1. 下载并解压 [v2.5.0 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.5.0/codex-prompt-lens-v2.5.0.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
+1. 下载并解压 [v2.6.0 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.6.0/codex-prompt-lens-v2.6.0.zip)，安装 [Node.js](https://nodejs.org/) 18.18 或更高版本。无需运行 `npm install`。
 2. 打开包含 `package.json` 的文件夹。**Windows** 双击 `启动智能面板.cmd`。**macOS / Linux** 在此目录打开终端，运行 `node mcp/launch.mjs`。
 3. 保持启动窗口开启。若浏览器未自动打开，把终端显示的完整本机地址复制到浏览器。端口每次启动可能不同。使用完毕后，在终端按 `Ctrl + C` 停止服务。
-4. 写下需求，选择引擎和方向，点 **一键优化**。结果会出现在同一个框里，点击文字就能修改。下面的 **复制** 和 **填入对话框** 都使用修改后的内容。回填只准备草稿，不会自动发送。
+4. 写下需求，选择引擎和方向，点 **一键优化**。原文留在 **修改前**，新内容直接出现在 **修改后**。你可以在结果框里继续改字。下方的 **复制** 和 **填入对话框** 都会读取当前结果。回填只准备草稿，不会自动发送。
 
 | 选择引擎和方向，点击「一键优化」 | 直接改结果，或换一条需求再点「一键优化」 |
 | :---: | :---: |
-| [![原始需求和引擎、方向、强度三个选项](docs/preview.png)](docs/preview.png) | [![原位显示的定向版、填入对话框按钮和反馈输入框](docs/result.png)](docs/result.png) |
+| [![原始需求和引擎、方向、强度三个选项](docs/preview.png)](docs/preview.png) | [![修改后、填入对话框按钮和反馈输入框](docs/result.png)](docs/result.png) |
 
-截图用模拟响应演示自定义 API 的操作，点击可查看大图。生成时，[加载动画](docs/loading.png)和文字都在原输入框里显示，页面不会跳转。
+截图用模拟响应演示自定义 API 的操作，点击可查看大图。生成时，[加载动画](docs/loading.png)和文字都在「修改后」框里显示，页面不会跳转。
 
 ## 编辑全局提示词
 
@@ -73,7 +88,7 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 2. 编辑已经填好的优化要求。例如加上一句「整理采访时保留说话人和原话，按问答分段」。点击 **保存**，下次优化和修订就会使用新要求。
 3. 想撤销自定义内容，点 **恢复默认**，核对后再点 **保存**。关闭而不保存会放弃本次修改。
 
-设置由同一用户的聊天技能、Codex AI 和自定义 API 共享。它只影响改写方式，不修改 Codex 全局指令或触发模式。本轮明确要求优先。优化时偏好会一起交给所选模型，请勿填写密钥。离线网页与本地规则不使用这个设置。
+设置由同一用户的聊天技能和自定义 API 共享。它只影响改写方式，不修改 Codex 全局指令或触发模式。本轮明确要求优先。优化时偏好会一起交给所选模型，请勿填写密钥。离线网页与本地规则不使用这个设置。
 
 <details>
 <summary>查看预填内容和编辑界面</summary>
@@ -132,25 +147,34 @@ Enhanced prompt:
 
 | 引擎 | 适合什么情况 | 开始前要做什么 |
 | --- | --- | --- |
-| **Codex AI** | 用 Codex 模型改写，支持按反馈修订 | 智能面板初始默认选项。安装 Codex CLI，用 `codex login status` 检查登录状态，未登录时运行 `codex login`。使用 Codex 额度。 |
-| **自定义 API** | 用 DeepSeek 或其他兼容模型，服务支持流式响应时可边生成边看 | 在本机智能面板右上角打开 **API 设置**，按[下方步骤](#配置自定义-api)保存服务。按服务商规则计费。 |
+| **自定义 API（推荐）** | 用 DeepSeek 或其他兼容模型，服务支持流式响应时可边生成边看 | 在本机智能面板右上角打开 **API 设置**，按[下方步骤](#配置自定义-api)保存服务。按服务商规则计费。 |
 | **本地规则** | 离线整理目标和限制，不把文字发给模型 | 手动选择方向。无需账号或密钥，不支持智能识别、强度选择和多轮修订。 |
 
 ### 调整结果
 
 - **选方向**　可以选通用、编程开发、写作表达、忠实整理或自定义。比如整理课堂口述稿时，选 **自定义**，填入「保留老师原话和课堂问答，只校正错字并分段」。
-- **选强度**　使用 AI 时可以让它 **智能识别** 方向。轻度侧重措辞，标准兼顾措辞和结构，深度会重新梳理目标与限制。
-- **开始新需求**　在主框替换文字，点 **一键优化** 或按 `Ctrl / ⌘ + Enter`。面板从第 1 轮开始，沿用当前选项，AI 引擎还会读取全局提示词。上一次的原文和反馈不会附加到新请求。
-- **继续改这一条**　使用 AI 时，在「还想怎样调整？」里写下反馈，例如「把决定和待办分成两组」，点 **继续优化**。这会一并提交本轮原始需求、当前编辑后的结果和反馈。要保留上一版请先复制。按 `Esc` 可以取消生成。
+- **选强度**　使用自定义 API 时可以让它 **智能识别** 方向。轻度侧重措辞，标准兼顾措辞和结构，深度会重新梳理目标与限制。
+- **开始新需求**　在「修改前」替换文字，点 **一键优化** 或按 `Ctrl / ⌘ + Enter`。面板从第 1 轮开始，沿用当前选项，自定义 API 还会读取全局提示词。上一次的原文和反馈不会附加到新请求。
+- **继续改这一条**　使用自定义 API 时，在「还想怎样调整？」里写下反馈，例如「把决定和待办分成两组」，点 **继续优化**。这会一并提交本轮原始需求、当前编辑后的结果和反馈。要保留上一版请先复制。按 `Esc` 可以取消生成。
 
 ### 配置自定义 API
 
-1. 在**本机智能面板**的输入页点 **API 设置**。使用 DeepSeek 时可保留预填地址 `https://api.deepseek.com`，核对账户可用的模型名。其他服务需兼容 OpenAI Chat Completions。
-2. 只在本机的 **API 密钥** 栏填写密钥。想在下次打开时使用这个服务，可勾选 **设为面板默认引擎**，再点 **保存并使用**。
-3. 使用 DeepSeek 官方接口时，可重新打开 **API 设置 → 测试连接**，检查密钥、模型列表和余额状态。测试不会发送提示词。
-4. 回到输入页，核对服务地址和模型，点 **一键优化**。生成时，需求和偏好会发给所选服务。继续优化时还会发送上轮结果和本次反馈。
+1. 在本机智能面板点 **API 设置**。填写服务地址、模型 ID 和密钥。可选用预填的 DeepSeek 地址，也可以接入其他兼容 OpenAI Chat Completions 的服务。
+2. 默认勾选 **优先使用自定义 API（推荐）**，点 **保存并使用**。取消勾选后，下次打开面板默认用本地规则。
+3. 已经配置过时，点 **API 设置 → 更改 API 设置**。改完点 **保存更改**。地址不变时，密钥留空可沿用原值。更换远程地址需重新填写密钥。使用 DeepSeek 官方地址时，保存后可以点 **测试连接** 检查模型和余额状态，不发送提示词。
+4. 从 Codex 会话面板进入时，点 **配置 API** 或 **更改 API 设置** 打开本机设置页。宿主没打开页面时，点 **复制地址**，在本机浏览器访问。保存后回到会话面板点 **刷新配置**。
 
-Windows 使用当前账户加密保存密钥。macOS 和 Linux 只在本次服务进程中保留配置。面板的默认引擎不会改变聊天技能的设置。[查看连接排查与密钥管理](docs/panel.md#配置-deepseek-或其他兼容接口)
+密钥只填在本机设置页。Windows 使用当前账户加密保存。macOS 和 Linux 的配置只在当前服务进程内有效。点 **一键优化** 会把原文和优化偏好发给所选服务，点 **继续优化** 还会带上当前结果和反馈。请在 **API 设置** 核对目标服务和模型。[查看连接排查与密钥管理](docs/panel.md#配置-deepseek-或其他兼容接口)
+
+**需要单独购买 Codex API 吗？** 使用自定义 API 只需要你所选服务的账户和模型权限。面板不再启动 Codex CLI 生成提示词。直接在聊天中调用技能仍由当前 Codex 会话处理，只有你在本轮明确指定自定义 API 才会把正文交给该服务。
+
+## 检查与安装更新
+
+从 v2.6.0 开始，本机智能面板和支持工具调用的 Codex 会话面板会在打开及运行期间检查正式发布版本，通常每 6 小时复查一次。发现可安装的新版本时，面板内会出现提醒。点 **一键更新** 后再重启 Codex 或重新启动本机智能面板。在 **使用说明** 里可以关闭 **自动检查**，需要时点 **检查更新**。关闭面板后没有常驻推送服务。
+
+- **安装范围**　用完整包安装的聊天技能和已注册的会话面板可一起更新。只安装了其中一个，就只更新该组件。更新保留 API 配置、全局提示词、方向、触发模式和侧栏设置。启动脚本会优先加载已安装且校验通过的更新版本。
+- **从 v2.5.0 或更早版本升级**　首次下载新版完整包，在新目录运行 `node setup.mjs install` 和 `node panel-setup.mjs install`，再重新打开 Codex。只需要其中一个组件时，运行对应的命令即可。
+- **未安装或无可用的更新包**　请重新下载完整包。单独打开的 HTML、手动复制的 Skill 和解压目录不会被在线更新覆盖。升级失败可查看[排查说明](docs/panel.md#检查与安装更新)。
 
 ## 安装 Codex 技能
 
@@ -229,7 +253,7 @@ node panel-setup.mjs status
 
 **想在左侧看到 Prompt Lens？** 注册后，在 Windows 菜单选 `11`，或运行 `node panel-setup.mjs sidebar-on`。完全退出并重新打开 Codex。在支持 MCP Apps 入口的客户端，左侧主导航可以点开独立优化页，用于编辑和复制。要把结果填进正在写的消息，请在对应会话的右侧面板中选择 **Prompt Lens**。菜单 `10` 查看配置，`12` 关闭左侧入口。
 
-加载入口不会自动优化或抢占屏幕。若看不到入口，可在已安装聊天技能的新会话中发送 `$prompt-lens 打开面板`。会话面板中的 AI 调用和草稿回填取决于客户端能力。密钥请在本机智能面板设置。[查看会话面板说明](docs/panel.md#在-codex-会话里打开)
+加载入口不会自动优化或抢占屏幕。若看不到入口，可在已安装聊天技能的新会话中发送 `$prompt-lens 打开面板`。会话面板中的 AI 调用和草稿回填取决于客户端能力。密钥请通过 **API 设置** 打开的本机页面填写。[查看会话面板说明](docs/panel.md#在-codex-会话里打开)
 
 ## 常见问题
 
@@ -257,8 +281,8 @@ node panel-setup.mjs status
 <details>
 <summary><strong>如何升级或卸载？</strong></summary>
 
-- 使用离线网页时，重新下载并打开最新版 `Prompt-Lens.html`。使用本机智能面板时，解压新版并运行新版启动脚本，打开新显示的地址。
-- 更新聊天技能到 v2.5.0 时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
+- 已安装 v2.6.0 或更新版本时，推荐使用[一键更新](#检查与安装更新)。使用离线网页时，重新下载并打开最新版 `Prompt-Lens.html`。使用本机智能面板时，解压新版并运行新版启动脚本，打开新显示的地址。
+- 手动升级聊天技能时，在新版目录运行 `node setup.mjs install`，保留原有偏好。独立 `.skill` 是仅含基础技能的 ZIP 包，不包含面板或全局安装器。已用完整包安装的用户无需重复安装。
 - 已注册会话面板时，运行 `node panel-setup.mjs install` 更新注册副本，再打开新会话。
 - 要移除会话面板，选菜单 `6` 或运行 `node panel-setup.mjs remove`。要卸载技能，选菜单 `7` 或运行 `node setup.mjs uninstall`。两者可分别移除。
 

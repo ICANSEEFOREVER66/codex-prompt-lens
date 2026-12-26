@@ -2,7 +2,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { optimize, globalPromptStore } from './optimizer.mjs';
+import { updateRequest, updates } from './updates.mjs';
+import { globalPromptStore } from './optimizer.mjs';
 import { settings } from './settings.mjs';
 import { directOptimize, testConnection } from './direct.mjs';
 import { windowsDraftWriter } from './draft.mjs';
@@ -45,12 +46,12 @@ function reply(res, status, body) {
 }
 
 export async function startServer({
-  port = 0, idleMs = 7200000, runner = optimize, store = settings, apiRunner = directOptimize,
+  port = 0, idleMs = 7200000, runner = null, updater = updates, store = settings, apiRunner = directOptimize,
   promptStore = globalPromptStore,
   connectionTester = testConnection, draftWriter = process.platform === 'win32' ? windowsDraftWriter : null
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535 ||
-      !Number.isInteger(idleMs) || idleMs < 0 || idleMs > 2147483647 || typeof runner !== 'function' ||
+      !Number.isInteger(idleMs) || idleMs < 0 || idleMs > 2147483647 || (runner !== null && typeof runner !== 'function') ||
       (draftWriter !== null && typeof draftWriter !== 'function')) {
     throw new TypeError('无效的本地服务参数。');
   }
@@ -100,7 +101,7 @@ export async function startServer({
       return reply(res, 200, html);
     }
     const isDraft = req.url === '/api/draft';
-    if (!isDraft && !['/api/optimize','/api/settings','/api/prompt'].includes(req.url)) return reject(404, '此地址不可用。');
+    if (!isDraft && !['/api/optimize','/api/settings','/api/prompt','/api/updates'].includes(req.url)) return reject(404, '此地址不可用。');
     if (req.method !== 'POST') return reject(405, '仅允许 POST。');
     const candidate = Buffer.from(single(req, 'x-lens-token') ?? '', 'latin1');
     if (origin !== address.origin || candidate.length !== token.length ||
@@ -124,7 +125,8 @@ export async function startServer({
       req.resume();
     };
     if (Number(req.headers['content-length']) > limit) return tooLarge();
-    if (active) return reject(429, isDraft ? '已有操作正在进行，请先检查当前草稿。' : '已有操作正在进行，请稍后重试。');
+    const background = req.url === '/api/updates';
+    if (active && !background) return reject(429, isDraft ? '已有操作正在进行，请先检查当前草稿。' : '已有操作正在进行，请稍后重试。');
 
     let streaming=false;
     const frame = object => {
@@ -137,8 +139,7 @@ export async function startServer({
     };
     const controller = new AbortController();
     const { signal } = controller;
-    active = controller;
-    clearTimeout(timer);
+    if (!background) { active = controller; clearTimeout(timer); }
     // A completed request body does not mean the browser is still awaiting its reply.
     res.once('close', () => { if (!res.writableEnded) controller.abort(); });
     try {
@@ -160,6 +161,11 @@ export async function startServer({
         return reject(400, '需要 JSON 对象。');
       }
       if (signal.aborted || res.destroyed) return;
+      if (background) {
+        if (args.op === 'install' && active) return reject(409,'请等待当前操作完成再更新。');
+        if (args.op === 'install') { active = controller; clearTimeout(timer); }
+        return reply(res,200,await updateRequest(args,signal,updater));
+      }
       if (isDraft) {
         const { text } = args;
         if (Object.keys(args).length !== 1 || !Object.hasOwn(args, 'text') ||
@@ -234,7 +240,7 @@ export async function startServer({
         }
         return;
       }
-      if ('engine' in args || 'apiEndpoint' in args || 'apiModel' in args)
+      if (!runner || 'engine' in args || 'apiEndpoint' in args || 'apiModel' in args)
         return reject(400,'请检查优化引擎。');
       const data = await runner(args, { signal, promptStore });
       if (signal.aborted) return;
@@ -248,10 +254,9 @@ export async function startServer({
       if (isDraft) return reject(502, draftFailure);
       const detail=typeof error?.publicMessage === 'string' ? error.publicMessage : '优化未完成，请稍后重试。';
       if (streaming) { frame({type:'error',error:detail});res.end(); }
-      else reject(req.url === '/api/prompt' && error?.status === 400 ? 400 : 502,detail);
+      else reject((req.url === '/api/prompt' || background) && error?.status === 400 ? 400 : 502,detail);
     } finally {
-      active = undefined;
-      resetIdle();
+      if (active === controller) { active = undefined; resetIdle(); }
     }
   }
 

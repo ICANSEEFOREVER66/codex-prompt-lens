@@ -12,7 +12,7 @@
   }
   const available = () => Boolean(token || hostOrigin);
   const expired = '智能面板连接已断开，请重新运行「启动智能面板.cmd」并打开新页面。';
-  const malformed='服务未返回完整的定向版，请重试。';
+  const malformed='服务未返回完整的结果，请重试。';
   let current=null;
   async function stream(response, onDelta) {
     const reader=response.body.getReader();
@@ -109,12 +109,10 @@
     return { message:data.message };
   }
   async function run(args, {signal,onDelta} = {}) {
-    if (!available()) throw Error('请先连接 Codex 优化服务。');
+    if (!available()) throw Error('请先连接提示词优化服务。');
     if (signal?.aborted) throw Error('已取消本次优化。');
-    if(args.engine==='api'){
-      if(!current?.configured) throw Error('请先配置 API 地址、模型和密钥。');
-      args={...args,apiEndpoint:current.endpoint,apiModel:current.model};
-    }
+    if(args.engine!=='api' || !current?.configured) throw Error('请先配置 API 地址、模型和密钥。');
+    args={...args,apiEndpoint:current.endpoint,apiModel:current.model};
     const data = await (token ? localService(args, signal, onDelta) : viaHost(args, signal));
     if (typeof data?.prompt !== 'string' || !data.prompt.trim() || data.prompt.length > 30000 ||
         Object.keys(data).some(key => !['prompt','direction'].includes(key)))
@@ -134,6 +132,18 @@
         typeof data.customized !== 'boolean') throw Error('全局提示词读取失败，请重新启动智能面板。');
     return data;
   }
-  globalThis.LensAI = Object.freeze({globalPrompt,connect,available,run,canTest,test,canFill,fill,
+  function updates(args) {
+    if (!available()) throw Error('请在本机智能面板或 Codex 面板中检查更新。');
+    return token ? localService(args,undefined,undefined,'/api/updates')
+      : viaHost(args,undefined,'lens_updates');
+  }
+  async function openSettings() {
+    if (!hostOrigin) throw Error('请先连接会话面板。');
+    const {url} = await viaHost({},undefined,'open_lens_settings');
+    const match = typeof url === 'string' && /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/#api$/.exec(url);
+    if (!match || Number(match[1]) > 65535) throw Error('本机设置页地址无效，请重新打开面板。');
+    return url;
+  }
+  globalThis.LensAI = Object.freeze({globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
     settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
 })();

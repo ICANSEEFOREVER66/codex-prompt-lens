@@ -1,0 +1,7 @@
+#updates:not([hidden]),.updateLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#updates:not([hidden]),.updateCard{border:1px solid var(--rule);background:var(--wash);border-radius:14px;padding:12px 15px;margin:14px 0}
+#updates span,.updateLine strong{flex:1 1 auto;font-size:14px}
+.updateLine .check{margin:0;font-size:13px}
+.updateCard small,.updateCard [role=status]{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.updateCard .primary,#updates .primary{min-height:35px;font-size:14px;padding:6px 14px}
+.updateCard .primary{margin-top:9px}
