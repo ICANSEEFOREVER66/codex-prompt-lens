@@ -302,7 +302,7 @@ async function checkLoopback(browser) {
     automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
     async check({force}){
       actions.push(force?'check':'poll');
-      return {current:'2.7.0',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+      return {current:'2.7.1',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
     },
     async install({version}){
       actions.push(version);
@@ -401,7 +401,7 @@ async function simulatedHost(browser, {
         if (params.name==='lens_updates') {
           window.updateCalls ??= [];
           window.updateCalls.push(params.arguments);
-          return respond({structuredContent:{current:'2.7.0',auto:true}});
+          return respond({structuredContent:{current:'2.7.1',auto:true}});
         }
         if (params.name==='open_lens_settings') {
           return respond({structuredContent:{url:window.mockUrl || 'http://127.0.0.1:5151/#api'}});

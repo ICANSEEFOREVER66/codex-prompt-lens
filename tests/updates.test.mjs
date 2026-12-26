@@ -249,3 +249,37 @@ test('only an explicit user install can write an update, opt-out persists across
   assert.equal((await ask({op:'install',version:next})).installed,true);
   assert.equal((await ask({op:'check'})).available,false);
 });
+
+test('check explains network failures and a manual retry replaces the cached error', async t=>{
+  const f=fixture(t);
+  const get=()=>createUpdates({home:f.home,codex:f.codex,now:()=>f.mock.time,fetcher:async()=>{
+    throw Object.assign(Error('private endpoint'),{cause:{code:'EAI_AGAIN'}});
+  }});
+  fs.writeFileSync(join(f.base,'update-cache.json'),JSON.stringify({checkedAt:f.mock.time,error:true}));
+  await assert.rejects(get().check(),/解析 GitHub/);
+  await assert.rejects(f.make().check(),/解析 GitHub/);
+  assert.equal(f.calls.length,0);
+  assert.doesNotMatch(read(join(f.base,'update-cache.json')),/private endpoint/);
+  assert.equal((await f.api.check({force:true})).latest,next);
+  assert.equal((await f.make().check()).latest,next);
+  assert.equal(f.calls.length,1);
+});
+
+test('safe diagnostics for proxy, timeout, rate limit and a failed asset download',async t=>{
+  const f=fixture(t);
+  for(const [code,expected] of [['LENS_PROXY_CONFIG',/代理/],['LENS_PROXY_NODE',/Node.js/],
+     ['UND_ERR_CONNECT_TIMEOUT',/超时/],['ECONNREFUSED',/系统代理/],['CERT_HAS_EXPIRED',/安全连接/]]) {
+    const fail=async()=>{throw Object.assign(Error('private proxy'),{code});};
+    const api=createUpdates({home:f.home,codex:f.codex,fetcher:fail});
+    await assert.rejects(api.check({force:true}),expected);
+    const asset=createUpdates({home:f.home,codex:f.codex,fetcher:(url,opts)=>
+      url===repo+'/latest'?f.mock.request(url,opts):fail()});
+    await assert.rejects(asset.install({version:next}),expected);
+  }
+  for(const status of [429,403]){
+    const api=createUpdates({home:f.home,codex:f.codex,fetcher:async()=>new Response('private info',
+      {status,headers:{'x-ratelimit-remaining':'0'}})});
+    await assert.rejects(api.check({force:true}),/限制了请求次数/);
+  }
+  f.unchanged();
+});

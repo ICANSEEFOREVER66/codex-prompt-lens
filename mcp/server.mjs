@@ -9,10 +9,10 @@ const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.0' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.1' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
-const uri = 'ui://prompt-lens/panel-v13.html';
+const uri = 'ui://prompt-lens/panel-v14.html';
 const mimeType = 'text/html;profile=mcp-app';
 const resource = { uri, mimeType, name: 'prompt-lens-panel', title: 'Prompt Lens' };
 // Only the installed copy has a sidebar preference. Check it once per MCP
@@ -69,7 +69,7 @@ const statusTool = {
 };
 // The global page has its own chat context. Give it a distinct resource
 // so it cannot accidentally append to the wrong conversation.
-const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v13.html' };
+const homePage = { ...resource, name:'prompt-lens-home', uri:'ui://prompt-lens/home-v14.html' };
 const homeTool = {
   ...tool, name:'open_prompt_lens_home', description:'从主导航打开独立的 Prompt Lens 工作区。',
   _meta: {

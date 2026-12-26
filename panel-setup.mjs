@@ -18,8 +18,8 @@ const v220 = [...codexOnly, 'mcp/direct.mjs', 'mcp/settings.mjs', 'mcp/api-cli.m
 const v221 = [...v220, 'mcp/transport.mjs']; // Shared by 2.2.1 and 2.2.2.
 const v250 = [...v221, 'mcp/draft.mjs'];
 const files = [...v250, 'mcp/updates.mjs'];
-const panelUri = 'ui://prompt-lens/panel-v13.html';
-const currentVersion = '2.7.0';
+const panelUri = 'ui://prompt-lens/panel-v14.html';
+const currentVersion = '2.7.1';
 const panelVersions = [
   [panelUri, currentVersion],
   ['ui://prompt-lens/panel-v11.html', '2.5.0'],

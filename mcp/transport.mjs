@@ -6,15 +6,19 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 const official = 'https://api.deepseek.com';
+export const releaseStorage = Object.freeze(['https://release-assets.githubusercontent.com', 'https://objects.githubusercontent.com']);
+const github = ['https://api.github.com', ...releaseStorage];
 const proxyError = code => Object.assign(new Error('Windows proxy unavailable'), { code });
 
 // Windows decides whether this host is proxied. Never pass credentials, prompts,
 // arbitrary endpoints or a proxy password to (or from) the helper.
-async function systemProxy() {
+async function systemProxy(origin) {
+  // Only constant origins may reach the PowerShell command, never a signed path.
+  if (origin !== official && !github.includes(origin)) throw proxyError('LENS_PROXY_CONFIG');
   const shell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const query = [
     "$ErrorActionPreference='Stop'",
-    "$target=[Uri]'https://api.deepseek.com/'",
+    "$target=[Uri]'" + origin + "/'",
     '$proxy=[System.Net.WebRequest]::GetSystemWebProxy()',
     "if($proxy.IsBypassed($target)){[Console]::Write('DIRECT')}else{",
     '$route=$proxy.GetProxy($target)',
@@ -41,7 +45,11 @@ function viaProxy(url, { method, headers, signal, body }, agent) {
       method, headers: { ...headers, 'Accept-Encoding': 'identity' }, signal, agent
     }, res => {
       const status = res.statusCode;
-      resolve({ status, ok: status >= 200 && status < 300, body: Readable.toWeb(res) });
+      const metadata = new Headers();
+      for (const name of ['content-length','location','x-ratelimit-remaining','retry-after']) {
+        if (res.headers[name] != null) metadata.set(name, res.headers[name]);
+      }
+      resolve({ status, ok: status >= 200 && status < 300, headers:metadata, body: Readable.toWeb(res) });
     });
     req.once('error', reject);
     req.end(body);
@@ -49,7 +57,7 @@ function viaProxy(url, { method, headers, signal, body }, agent) {
 }
 
 export function createTransport({
-  windows = process.platform === 'win32', lookup = systemProxy,
+  origin = official, windows = process.platform === 'win32', lookup = () => systemProxy(origin),
   direct = (...args) => globalThis.fetch(...args), tunnel = viaProxy,
   version = process.versions.node
 } = {}) {
@@ -77,7 +85,7 @@ export function createTransport({
     return agent;
   }
   return async function transport(url, options) {
-    if (!windows || new URL(url).origin !== official) return direct(url, options);
+    if (!windows || new URL(url).origin !== origin) return direct(url, options);
     options.signal?.throwIfAborted();
     if (Date.now() >= expires && !pending) {
       pending = resolveRoute().finally(() => { pending = undefined; });
@@ -95,3 +103,19 @@ export function createTransport({
 }
 
 export const providerFetch = createTransport();
+
+// Cache Windows routing independently per origin. Never share a provider
+// connection with updates or send a signed asset path to proxy discovery.
+export function createUpdateTransport(options = {}) {
+  const routes = new Map(github.map(origin => [origin, createTransport({
+    ...options, origin, lookup: () => (options.lookup ?? systemProxy)(origin)
+  })]));
+  return async (url, options) => {
+    const target = new URL(url);
+    const route = routes.get(target.origin);
+    if (!route || target.username || target.password) throw proxyError('LENS_UPDATE_HOST');
+    return route(url, options);
+  };
+}
+
+export const updateFetch = createUpdateTransport();

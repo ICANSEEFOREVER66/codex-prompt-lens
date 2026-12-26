@@ -4,10 +4,11 @@ import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { updateFetch, releaseStorage } from './transport.mjs';
 
-export const currentVersion = '2.7.0';
+export const currentVersion = '2.7.1';
 const releases = 'https://api.github.com/repos/ICANSEEFOREVER66/codex-prompt-lens/releases';
-const storage = new Set(['https://release-assets.githubusercontent.com', 'https://objects.githubusercontent.com']);
+const storage = new Set(releaseStorage);
 const maxBytes = 2 * 1024 * 1024;
 const maxAge = 6 * 3600000;
 const retry = 30 * 60000;
@@ -26,6 +27,28 @@ const moduleVersion = data => /^export const currentVersion = '([^']+)';\r?$/m.e
 const badInstall = '安装记录不完整或托管文件有变动，已停止。请检查安装目录。';
 const badPackage = '更新包校验失败，未安装。请稍后重试或使用完整安装包。';
 const offline = '暂时无法连接更新服务，请稍后重试。';
+const failures = new Map([
+  ['network', offline],
+  ['dns', '无法解析 GitHub 域名。请检查网络和系统代理，再点「检查更新」。'],
+  ['timeout', '连接 GitHub 超时。请检查网络和系统代理后重试。'],
+  ['route', '无法连接 GitHub。请检查网络和系统代理是否可用。'],
+  ['proxy', '无法读取系统代理。请检查 Windows 的 HTTP 或 HTTPS 代理设置。'],
+  ['node', '当前 Node.js 无法使用系统代理。请升级到 Node.js 24.5 或更高版本后重启面板。'],
+  ['limit', 'GitHub 暂时限制了请求次数，请稍后再检查更新。'],
+  ['cert', '无法验证 GitHub 的安全连接。请检查系统时间和代理设置。']
+]);
+function reason(error) {
+  const code = error?.cause?.code || error?.code;
+  if (code === 'LENS_PROXY_CONFIG') return 'proxy';
+  if (code === 'LENS_PROXY_NODE') return 'node';
+  if (code === 'LENS_UPDATE_LIMIT') return 'limit';
+  if (['ENOTFOUND','EAI_AGAIN'].includes(code)) return 'dns';
+  if (['ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT'].includes(code) ||
+      ['TimeoutError','AbortError'].includes(error?.name)) return 'timeout';
+  if (['ECONNREFUSED','ECONNRESET','ENETUNREACH','EHOSTUNREACH'].includes(code)) return 'route';
+  if (/CERT|TLS|SELF_SIGNED/.test(code || '')) return 'cert';
+  return 'network';
+}
 const manual = '请使用最新完整安装包更新。';
 const problem = publicMessage => Object.assign(new Error(publicMessage), { publicMessage });
 function ensure(value, message = badInstall) { if (!value) throw problem(message); }
@@ -36,13 +59,18 @@ function compare(a, b) {
 
 async function download(fetcher, url, signal, limit, binary = false) {
   const headers = { 'User-Agent': 'Prompt-Lens-Updater', Accept: binary ? 'application/octet-stream' : 'application/vnd.github+json' };
-  const request = target => fetcher(target, { headers, signal, redirect: 'manual', credentials: 'omit' });
+  const request = target => fetcher(target, { method:'GET', headers, signal, redirect: 'manual', credentials: 'omit' });
   let response = await request(url);
   if (binary && [301,302,303,307,308].includes(response.status)) {
     await response.body?.cancel();
     const target = new URL(response.headers.get('location'));
     ensure(storage.has(target.origin) && !target.username && !target.password, badPackage);
     response = await request(target.href);
+  }
+  if (response.status === 429 || (response.status === 403 &&
+      (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')))) {
+    await response.body?.cancel();
+    throw Object.assign(Error(), { code:'LENS_UPDATE_LIMIT' });
   }
   if (response.status !== 200 || !response.body || Number(response.headers.get('content-length')) > limit) {
     await response.body?.cancel();
@@ -154,7 +182,7 @@ function commit(base, changes, rename) {
 
 export function createUpdates({
   home = homedir(), codex = resolve(process.env.CODEX_HOME || join(home, '.codex')),
-  fetcher = (...args) => globalThis.fetch(...args), now = Date.now, rename = fs.renameSync
+  fetcher = updateFetch, now = Date.now, rename = fs.renameSync
 } = {}) {
   const base = join(codex, 'prompt-lens');
   const dir = join(base, 'ui'), root = join(home, '.agents', 'skills', 'prompt-lens');
@@ -240,7 +268,7 @@ export function createUpdates({
     }
     const age = now() - memo?.checkedAt;
     return Number.isSafeInteger(memo?.checkedAt) && age >= 0 &&
-      (memo.error === true ? age < retry : age < maxAge && valid(memo.latest) && typeof memo.ready === 'boolean');
+      (memo.error === true ? memo.version === currentVersion && age < retry : age < maxAge && valid(memo.latest) && typeof memo.ready === 'boolean');
   }
   function remember(value, persist) {
     memo = value;
@@ -261,7 +289,7 @@ export function createUpdates({
   async function check({force = false, signal} = {}) {
     const location = local();
     if (!force && cached(location.managed)) {
-      if (memo.error) throw problem(offline);
+      if (memo.error) throw problem(failures.get(memo.reason) || offline);
       return summary(location,memo.latest,memo.ready,memo.checkedAt);
     }
     if (pending) return pending;
@@ -271,9 +299,10 @@ export function createUpdates({
         const checkedAt = now();
         remember({latest,ready,checkedAt}, location.managed);
         return summary(location,latest,ready,checkedAt);
-      } catch {
-        if (!signal?.aborted) remember({error:true, checkedAt:now()},location.managed);
-        throw problem(offline);
+      } catch (error) {
+        const kind = reason(error);
+        if (!signal?.aborted) remember({error:true,version:currentVersion,reason:kind,checkedAt:now()},location.managed);
+        throw problem(failures.get(kind));
       }
     })();
     try { return await pending; } finally { pending = undefined; }
@@ -296,7 +325,7 @@ export function createUpdates({
       const checkedAt = now();
       remember({latest,ready,checkedAt},true);
       return summary({ ...location,current:latest },latest,true,checkedAt,true);
-    } catch (error) { throw problem(error.publicMessage || offline); }
+    } catch (error) { throw problem(error.publicMessage || failures.get(reason(error))); }
     finally { busy = false; }
   }
   return { check, install, automatic, installedPanel: () => {

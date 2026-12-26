@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTransport } from '../mcp/transport.mjs';
+import { createTransport, createUpdateTransport } from '../mcp/transport.mjs';
 import { directOptimize, testConnection } from '../mcp/direct.mjs';
 
 const host = 'https://api.deepseek.com';
@@ -77,4 +77,27 @@ test('cancellation during proxy lookup stops before starting a tunnel',async () 
   const controller = new AbortController();
   const run = transport({lookup:async()=>{controller.abort(); return proxy;}});
   await assert.rejects(run(endpoint,{signal:controller.signal}),{name:'AbortError'});
+});
+
+test('update proxy resolution is isolated per trusted origin and excludes signed paths',async()=>{
+  const origins=[],agents=[];
+  const fetcher=createUpdateTransport({
+    windows:true,version:'24.5.0',
+    lookup:async (...args)=>{origins.push(args);return args[0].includes('objects.') ? null : proxy;},
+    direct:async()=> 'direct',
+    tunnel:async(url,opts,agent)=>{agents.push(agent);return 'proxy';}
+  });
+  const api='https://api.github.com';
+  const assets='https://release-assets.githubusercontent.com';
+  const objects='https://objects.githubusercontent.com';
+  for(const url of [api+'/repos/org/repo/releases/latest',api+'/assets/123',assets+'/object?sig=temporary']) {
+    assert.equal(await fetcher(url,{}),'proxy');
+  }
+  assert.equal(await fetcher(objects+'/fallback',{}),'direct');
+  for(const url of ['http://api.github.com/','https://api.github.com.other.invalid/','https://me@api.github.com/',host]) {
+    await assert.rejects(fetcher(url,{}),{code:'LENS_UPDATE_HOST'});
+  }
+  assert.deepEqual(origins,[[api],[assets],[objects]]);
+  assert.equal(agents[0],agents[1]);
+  assert.notEqual(agents[0],agents[2]);
 });

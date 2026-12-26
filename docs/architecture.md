@@ -1,4 +1,4 @@
-# Prompt Lens 2.7.0 实现方案与项目结构
+# Prompt Lens 2.7.1 实现方案与项目结构
 
 ## 1. 设计和工具来源
 
@@ -152,7 +152,7 @@ Windows 访问 DeepSeek 官方 HTTPS 服务时，[传输模块](../mcp/transport
 - `POST /api/settings` 的 `test` 操作只接收当前已保存配置的 `apiEndpoint` 和 `apiModel`，目标不一致则拒绝。仅支持官方 DeepSeek 路径，固定查询 `GET /models` 与 `GET /user/balance`，仅返回 `message` 或 `error`。不会发送提示词，不返回金额、密钥或上游原始报错。
 - `POST /api/draft` 仅接受 `text`，限 31,000 个 UTF-16 码元。服务使用自身地址校验目标地址，沿用同源验证、令牌和并发限制。对已处理或无法确认的相同内容，缓存加盐摘要 5 秒防止重复。Windows 下的 [draft.mjs](../mcp/draft.mjs) 通过标准输入将文字交给固定的 PowerShell 辅助程序。它只针对打包的 Codex 桌面窗口，在前台面板、焦点、原生编辑框和草稿状态均匹配时才尝试写入。仅返回状态，失败不自动重试。
 - `POST /api/optimize` 为自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
-- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v13.html`。`open_prompt_lens` 只打开会话面板。安装副本在启动时检查 `sidebar.enabled`，启用后再提供仅限应用可见的 `open_prompt_lens_home` 和独立资源 `ui://prompt-lens/home-v13.html`。左侧页面不向会话写入草稿。`api_status` 只读并强制 `editable: false`。`open_lens_settings` 在同一个服务进程中临时启动仅监听回环地址的设置页，空闲 15 分钟后关闭。`lens_updates` 处理版本检查、自动检查设置与安装。`optimize_prompt` 只允许一个优化任务同时运行。这四项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
+- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v14.html`。`open_prompt_lens` 只打开会话面板。安装副本在启动时检查 `sidebar.enabled`，启用后再提供仅限应用可见的 `open_prompt_lens_home` 和独立资源 `ui://prompt-lens/home-v14.html`。左侧页面不向会话写入草稿。`api_status` 只读并强制 `editable: false`。`open_lens_settings` 在同一个服务进程中临时启动仅监听回环地址的设置页，空闲 15 分钟后关闭。`lens_updates` 处理版本检查、自动检查设置与安装。`optimize_prompt` 只允许一个优化任务同时运行。这四项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
 
 ## 6. 配置存储与单次 CLI
 
@@ -181,6 +181,7 @@ Windows 将配置单独写入 `$CODEX_HOME/prompt-lens/custom-api.json`。地址
 - 本机面板向 `POST /api/updates` 发送请求，会话面板通过 `lens_updates` 转发。两者由[同一模块](../mcp/updates.mjs)处理。`status` 查询设置，`auto` 接收布尔值 `enabled`，`poll` 按用户设置自动检查，`check` 手动刷新，`install` 接收用户确认的目标 `version`。
 - 前端打开或重新可见时查询，在页面可见且服务在线时定时复查。后端成功检查的结果缓存 6 小时，连接失败后等待 30 分钟再自动重试。手动检查绕过缓存。关闭自动检查不影响手动查询。
 - 版本来自项目固定仓库的 [GitHub Releases](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases)。只接受形如 `v2.6.1` 的正式版本，按主、次、修订号数值比较。请求中没有用户的提示词、密钥或模型设置。
+- Windows 按每个 GitHub 域名分别查询系统代理，仅向查询进程传递固定的域名。系统设置为直连时正常直连。版本检查和附件下载使用独立的连接池，不读取模型 API 凭据。手动检查跳过错误缓存。
 - 只有点击 **一键更新** 后才再次核对最新版本和对应的 `prompt-lens-update-v<版本>.json`。下载只接受 GitHub API 和受限的 GitHub 资产域名。附件最大 2 MiB，核对 [GitHub 记录的资产摘要](https://docs.github.com/en/rest/releases/assets)、文件内容的 SHA-256、版本和固定文件清单。这里信任指定仓库的发布权限，摘要用于确认收到的文件与发布资产一致。
 - 只替换通过安装器管理的副本。先检查 `ui/panel.json`、`install.json` 以及原文件摘要，拒绝手工修改、链接和未知路径。写入前备份变更文件到 `$CODEX_HOME/prompt-lens/backups/update-*`，失败时尝试回滚。不执行下载包中的安装脚本。重启后再加载新代码。
 - 升级保留偏好文件、隐式调用策略、全局指令、钩子配置、API 密钥、全局提示词和侧栏设置。原始解压目录保持不变。启动器发现校验通过的已安装面板版本更高时，会从该目录加载智能面板。

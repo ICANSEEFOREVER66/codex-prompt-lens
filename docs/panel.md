@@ -1,4 +1,4 @@
-# Prompt Lens 2.7.0 面板
+# Prompt Lens 2.7.1 面板
 
 首次打开时，在 **接入你的 API** 点 **配置 API**，选择兼容 OpenAI Chat Completions 的服务。面板和聊天技能都使用你接入的 API。**使用说明** 中也可查看接入步骤。
 
@@ -212,6 +212,7 @@ AI 优化的原始需求上限为 20,000，自定义方向为 1,500，定向版�
 
 | 遇到的情况 | 处理方式 |
 | --- | --- |
+| 旧版无法连接更新服务 | 用 v2.7.1 完整包更新已安装的组件，再重启面板。Windows 需要代理时建议使用 Node.js 24.5 以上版本，并检查系统 HTTP 或 HTTPS 代理是否可用。 |
 | 从 v2.6.0 升级且启用主动模式 | 一键更新后再在新版完整包运行 `node setup.mjs install`，刷新用户级指令中的 API 授权规则 |
 | 旧版找不到更新入口 | 首次从 v2.5.0 或更早版本升级，请在新版完整包里运行对应安装命令 |
 | 无法连接更新服务 | 确认能访问项目的 GitHub Releases 后手动检查。失败不会自动把请求转给其他站点 |
@@ -244,7 +245,7 @@ codex mcp remove prompt-lens
 ## 接口和数据边界
 
 - [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行。用户请求更改 API 设置时，才会启动临时本机服务并返回本机地址。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
-- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v13.html`。开启左侧入口还会提供 `open_prompt_lens_home` 和 `ui://prompt-lens/home-v13.html`，仅供应用打开。`resources/read` 只接受当前声明的 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
+- `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v14.html`。开启左侧入口还会提供 `open_prompt_lens_home` 和 `ui://prompt-lens/home-v14.html`，仅供应用打开。`resources/read` 只接受当前声明的 URI，返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
 - `api_status`、`open_lens_settings`、`lens_updates` 和 `optimize_prompt` 使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这几个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
 - `api_status` 接受空对象 `{}`，只提供配置状态、地址、模型、是否有密钥、存储说明及 `editable: false`。不能返回密钥或修改设置。
 - `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。请求必须另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。

@@ -19,7 +19,7 @@ node scripts/api-browser-smoke.cjs
 node scripts/prompt-browser-smoke.cjs
 ```
 
-## 2.7.0 验证要点
+## 2.7.1 验证要点
 
 ### 面板与编辑
 
@@ -37,8 +37,8 @@ node scripts/prompt-browser-smoke.cjs
 
 ### 安装与更新
 
-- 使用隔离的 Codex 目录测试从 v2.6.0 和更早支持的版本升级到 v2.7.0。检查侧栏设置、注册路径、已有偏好、重复安装、异常记录保护和卸载。桌面端入口的实际显示需要在支持相应功能的客户端检查。
-- 运行 `node --test tests/updates.test.mjs`。用临时安装和模拟发行服务检查正式版过滤、版本比较、缓存和离线退避。检查时不下载附件。核对仅安装 Skill、仅安装面板、两个组件均安装和未托管四种情况。
+- 使用隔离的 Codex 目录测试从 v2.7.0 和更早支持的版本升级到 v2.7.1。检查侧栏设置、注册路径、已有偏好、重复安装、异常记录保护和卸载。桌面端入口的实际显示需要在支持相应功能的客户端检查。
+- 运行 `node --test tests/transport.test.mjs tests/updates.test.mjs`。检查版本查询和安装包下载各自遵循 Windows 代理设置。核对代理、域名解析、超时和限流提示，不应包含代理地址或临时下载链接。用临时安装和模拟发行服务检查正式版过滤、版本比较、缓存和离线退避。检查时不下载附件。核对仅安装 Skill、仅安装面板、两个组件均安装和未托管四种情况。
 - 在面板 **使用说明** 中关闭 **自动检查**，重新打开页面，核对设置仍然有效。手动 **检查更新** 应能读取新版，**稍后** 收起提醒。恢复自动检查后，面板打开和运行期间均可检查。使用模拟服务核对点 **一键更新** 后才会安装。
 - 拒绝错误摘要、越界路径、重复项、跨站重定向、旧版本、与用户选择不符的版本和被篡改的托管文件。模拟写入中途失败，验证旧文件和安装记录恢复。成功后重启，检查不会重复提示同一版本。
 - 核对 API 设置、全局提示词、优化偏好、触发模式、侧栏、`AGENTS.md` 与 `hooks.json` 保持不变。
@@ -74,10 +74,10 @@ python3 scripts/release.py ../dist
 
 | 文件 | 用途 |
 | --- | --- |
-| `codex-prompt-lens-v2.7.0.zip` | 完整安装包，含本机面板、MCP 服务、聊天技能及安装器 |
+| `codex-prompt-lens-v2.7.1.zip` | 完整安装包，含本机面板、MCP 服务、聊天技能及安装器 |
 | `Prompt-Lens.html` | 接入说明与下载指引 |
 | `prompt-lens.skill` | 聊天技能文件，调用 API 还需要已安装的面板组件 |
-| `prompt-lens-update-v2.7.0.json` | 由[更新打包脚本](../scripts/pack-update.mjs)按固定清单生成的一键更新附件 |
+| `prompt-lens-update-v2.7.1.json` | 由[更新打包脚本](../scripts/pack-update.mjs)按固定清单生成的一键更新附件 |
 | `LICENSE.txt` 和 `SHA256SUMS.txt` | 许可和文件校验值 |
 
 ### GitHub Actions
