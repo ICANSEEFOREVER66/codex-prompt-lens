@@ -51,7 +51,7 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.deepEqual(init.capabilities, { resources: {}, tools: {} });
   assert.deepEqual(ping, {});
   assert.equal(list.tools.length, 5);
-  assert.equal(init.serverInfo.version, '2.7.2');
+  assert.equal(init.serverInfo.version, '2.7.3');
   const tool = list.tools[0];
   assert.equal(tool.name, name);
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -125,6 +125,7 @@ test('MCP returns exactly the bundled HTML and minimal sandbox permissions', () 
     assert.equal(page.mimeType, 'text/html;profile=mcp-app');
     assert.equal(page.text, html.replace('<html ', '<html data-lens-utilities="1" '));
     assert.match(page.text, /<!doctype html>/i);
+    assert.match(page.text, /<div id="updates" hidden>/, 'hide the banner even before its script runs');
     assert.deepEqual(page._meta.ui.permissions, { clipboardWrite: {} });
     for (const origins of Object.values(page._meta.ui.csp)) assert.deepEqual(origins, []);
   }

@@ -385,7 +385,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <button id="apiSettings" class="plain" aria-haspopup="dialog" aria-controls="apiDialog"><svg aria-hidden="true"><use href="#settings"/></svg>API 设置</button>
 <button id="info" class="plain" aria-haspopup="dialog" aria-controls="about" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></header>
 <main>
-<div id="updates"></div>
+<div id="updates" hidden></div>
 <section id="onboarding" hidden aria-labelledby="welcomeTitle">
 <div class="connectCopy">
 <h2 id="welcomeTitle">接入你的 API</h2>
@@ -1321,7 +1321,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.2'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.3'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }

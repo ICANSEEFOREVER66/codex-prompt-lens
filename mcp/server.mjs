@@ -9,7 +9,7 @@ const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.2' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.3' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
 // Keep the first pair of sidebar addresses stable. An old conversation may

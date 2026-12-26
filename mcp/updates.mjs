@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { updateFetch, releaseStorage } from './transport.mjs';
 
-export const currentVersion = '2.7.2';
+export const currentVersion = '2.7.3';
 const releases = 'https://api.github.com/repos/ICANSEEFOREVER66/codex-prompt-lens/releases';
 const storage = new Set(releaseStorage);
 const maxBytes = 2 * 1024 * 1024;

@@ -27,7 +27,8 @@ const previousReleases = {
   '2.4.2': [release, 'v10'], '2.5.0': [release, 'v11'],
   '2.6.0': [[...release, 'mcp/updates.mjs'], 'v12'],
   '2.7.0': [[...release, 'mcp/updates.mjs'], 'v13'],
-  '2.7.1': [[...release, 'mcp/updates.mjs'], 'v14']
+  '2.7.1': [[...release, 'mcp/updates.mjs'], 'v14'],
+  '2.7.2': [[...release, 'mcp/updates.mjs'], 'v11']
 };
 const seed = [
   '# Keep my preferences', 'sandbox_mode = "read-only"', '',
@@ -115,7 +116,7 @@ function verifyCurrent(f) {
   assert.deepEqual(JSON.parse(read(f.manifest)), hashes);
   assert.ok(read(f.server).includes('ui://prompt-lens/panel-v11.html'));
   const status = f.setup('status').stdout;
-  assert.match(status, /prompt-lens v2\.7\.2\b/);
+  assert.match(status, /prompt-lens v2\.7\.3\b/);
   assert.doesNotMatch(status, /升级至/);
 }
 
@@ -220,7 +221,7 @@ test('sidebar opt-in survives install, can be disabled and never changes Codex c
 });
 
 for (const version of Object.keys(previousReleases)) {
-  test('v' + version + ' upgrades once to v2.7.2 without replacing the registration or API settings', t => {
+  test('v' + version + ' upgrades once to v2.7.3 without replacing the registration or API settings', t => {
     const f = fixture(t);
     if (!f) return;
     const hashes = seedLegacy(f, version);
@@ -234,7 +235,7 @@ for (const version of Object.keys(previousReleases)) {
     writeFileSync(custom, preference);
     const oldStatus = f.setup('status').stdout;
     assert.ok(oldStatus.split('\n')[0].trimEnd().endsWith('prompt-lens v' + version));
-    assert.match(oldStatus, /升级至 v2\.7\.2/);
+    assert.match(oldStatus, /升级至 v2\.7\.3/);
     f.setup('install');
     verifyCurrent(f);
     f.setup('install');

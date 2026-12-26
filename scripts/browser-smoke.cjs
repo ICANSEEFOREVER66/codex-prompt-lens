@@ -302,7 +302,7 @@ async function checkLoopback(browser) {
     automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
     async check({force}){
       actions.push(force?'check':'poll');
-      return {current:'2.7.2',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+      return {current:'2.7.3',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
     },
     async install({version}){
       actions.push(version);
@@ -325,6 +325,7 @@ async function checkLoopback(browser) {
     await page.goto(app.url);
     await page.click('#sample');
     await page.locator('#updates .primary').waitFor();
+    assert.match(await page.locator('#updates').innerText(), /9\.0\.0 可用/);
     assert.deepEqual(actions,['poll']);
     await page.click('#updates .plain');
     assert.ok(await page.isHidden('#updates'));
@@ -401,7 +402,7 @@ async function simulatedHost(browser, {
         if (params.name==='lens_updates') {
           window.updateCalls ??= [];
           window.updateCalls.push(params.arguments);
-          return respond({structuredContent:{current:'2.7.2',auto:true}});
+          return respond({structuredContent:{current:'2.7.3',auto:true}});
         }
         if (params.name==='open_lens_settings') {
           window.triedSettings = true;
@@ -564,6 +565,7 @@ async function checkOlderWorker(browser) {
   for (const configured of [true,false]) {
     const {page,view,click,getCall,succeed} = await simulatedHost(browser,{ai:true,oldWorker:true,configured});
     await view.locator(configured ? '#modelName' : '#apiShortcut').waitFor();
+    assert.equal(await view.locator('#updates').boundingBox(),null,'old workers must not leave a blank banner');
     await click(configured ? '#apiSettings' : '#apiShortcut');
     await view.locator('#apiGuide').filter({hasText:'完全退出'}).waitFor();
     assert.ok(await view.locator('#apiChange').isHidden());
@@ -586,6 +588,7 @@ async function checkApiHost(browser) {
   const {page, view, click, getCall, succeed, cancelled, fail} = await simulatedHost(browser, {ai:true,configured:true});
   await page.waitForFunction(()=>window.updateCalls?.length===2);
   assert.deepEqual(await page.evaluate(()=>window.updateCalls),[{op:'status'},{op:'poll'}]);
+  assert.equal(await view.locator('#updates').boundingBox(),null,'no space reserved without an update');
   await view.locator('#modelName').filter({hasText:'deepseek-flash'}).waitFor();
   assert.doesNotMatch(await view.locator('main').innerText(), /api\.deepseek\.com/);
   assert.ok(await view.locator('#onboarding').isHidden());
