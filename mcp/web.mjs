@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { updateRequest, updates } from './updates.mjs';
-import { globalPromptStore } from './optimizer.mjs';
+import { globalPromptStore, promptRequest } from './optimizer.mjs';
 import { settings } from './settings.mjs';
 import { directOptimize, testConnection } from './direct.mjs';
 import { windowsDraftWriter } from './draft.mjs';
@@ -196,15 +196,7 @@ export async function startServer({
           default: return reject(502, draftFailure);
         }
       }
-      if (req.url === '/api/prompt') {
-        const { op, ...fields } = args;
-        const names = Object.keys(fields);
-        if (op === 'save' && names.length === 1 && names[0] === 'prompt')
-          return reply(res, 200, promptStore.save(fields.prompt));
-        if (!names.length && op === 'status') return reply(res, 200, promptStore.status());
-        if (!names.length && op === 'reset') return reply(res, 200, promptStore.reset());
-        return reject(400, '全局提示词参数无效。');
-      }
+      if (req.url === '/api/prompt') return reply(res, 200, promptRequest(args, promptStore));
       if (req.url === '/api/settings') {
         const { op, ...value }=args;
         if (op==='test') {

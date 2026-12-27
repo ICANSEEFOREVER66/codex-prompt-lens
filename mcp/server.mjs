@@ -3,13 +3,13 @@
 import { once } from 'node:events';
 import { lstatSync, readFileSync } from 'node:fs';
 import { stdin, stdout } from 'node:process';
-import { inputSchema } from './optimizer.mjs';
+import { inputSchema, promptRequest } from './optimizer.mjs';
 
 const modern = '2026-07-28';
 const legacy = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const protocol = 'io.modelcontextprotocol/protocolVersion';
 const clientCaps = 'io.modelcontextprotocol/clientCapabilities';
-const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.7.3' };
+const serverInfo = { name: 'prompt-lens', title: 'Prompt Lens', version: '2.8.0' };
 const capabilities = { tools: {}, resources: {} };
 const panel = new URL('../panel/index.html', import.meta.url);
 // Keep the first pair of sidebar addresses stable. An old conversation may
@@ -93,7 +93,17 @@ const updateTool = {
   annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true},
   _meta:{ui:{visibility:['app']}}
 };
-const tools = [tool, optimizeTool, statusTool, openSettingsTool, updateTool];
+const promptTool = {
+  name: 'lens_prompt', title: '全局提示词',
+  description: '仅供 Prompt Lens 编辑器读取、保存或恢复本机优化偏好。不更改 Codex 指令。',
+  inputSchema: { type:'object', additionalProperties:false, required:['op'], properties:{
+    op:{type:'string',enum:['status','save','reset']},
+    prompt:{type:'string',minLength:1,maxLength:4000,description:'仅保存时填写。'}
+  }},
+  annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:false},
+  _meta:{ui:{visibility:['app']}}
+};
+const tools = [tool, optimizeTool, statusTool, openSettingsTool, updateTool, promptTool];
 const resources = [resource];
 if (showHome()) { tools.push(homeTool); resources.push(homePage); }
 
@@ -332,7 +342,7 @@ function handle(message) {
         const html = readFileSync(panel, 'utf8');
         // Mark the actual running worker, not just the HTML installed on disk.
         const entry = page === homePage ? 'data-entry="global" ' : '';
-        const text = html.replace('<html ', '<html ' + entry + 'data-lens-utilities="1" ');
+        const text = html.replace('<html ', '<html ' + entry + 'data-lens-utilities="1" data-lens-prompt="1" ');
         if (text === html) throw Error('Missing entry marker');
         return complete({ contents: [{ uri: params.uri, mimeType, text, _meta: metadata }] }, true);
       } catch {
@@ -344,6 +354,16 @@ function handle(message) {
       const { arguments: args = {} } = params;
       if (!record(args)) return invalid();
       if (params.name === optimizeTool.name) return begin(id, args, complete);
+      if (params.name === promptTool.name) {
+        try {
+          const data = promptRequest(args);
+          // Keep preference text out of the host's ordinary text transcript.
+          return complete({...textResult(args.op === 'status' ? '已读取优化偏好。' : '已保存优化偏好。'),
+            structuredContent: data});
+        } catch (error) {
+          return complete(textResult(error?.publicMessage || '全局提示词操作失败。', true));
+        }
+      }
       if (params.name === updateTool.name || (params.name === openSettingsTool.name && !Object.keys(args).length)) {
         if (utilities.size >= 8) return complete(textResult('请求太多，请稍后再试。',true));
         if (active && args.op === 'install') return complete(textResult('请等待优化完成再更新。',true));

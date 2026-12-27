@@ -5,3 +5,10 @@
 .updateCard small,.updateCard [role=status]{display:block;font-size:13px;color:var(--muted);margin-top:6px}
 .updateCard .primary,#updates .primary{min-height:35px;font-size:14px;padding:6px 14px}
 .updateCard .primary{margin-top:9px}
+
+#updates,.updateCard,.updateLine{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){
+  #updates:not([hidden]),.updateCard{padding:10px}
+  #updates span{flex-basis:100%}
+  .updateLine strong{flex-basis:100%}
+}

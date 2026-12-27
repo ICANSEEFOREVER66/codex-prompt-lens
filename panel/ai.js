@@ -77,12 +77,16 @@
         cleanup();
         const result = msg.result;
         const body = result?.content?.find?.(item => item.type === 'text')?.text;
-        if (msg.error || !result) return reject(Error('会话未能调用优化工具，请重试或运行「启动智能面板.cmd」。'));
+        if (msg.error || !result) return reject(Error(name==='lens_prompt'
+          ? '未能连接提示词编辑器，请重启 Codex 后再试。' : '会话未能调用优化工具，请重试或运行「启动智能面板.cmd」。'));
         if (result.isError) return reject(Error(body || '本次优化未完成，请重试。'));
         try { resolve(result.structuredContent ?? JSON.parse(body)); }
         catch { reject(Error('未收到有效的提示词，请重试。')); }
       }
-      const timer = setTimeout(() => finish('会话优化超时，请重试或运行「启动智能面板.cmd」。'), name==='api_status' ? 3500 : 61000);
+      const timeout = name==='api_status' ? 3500 : name==='lens_prompt' ? 10000 : 61000;
+      const timeoutNote = name==='lens_prompt' ? '编辑器响应超时，请重新打开并核对已保存的内容。'
+        : '会话优化超时，请重试或运行「启动智能面板.cmd」。';
+      const timer = setTimeout(() => finish(timeoutNote), timeout);
       signal?.addEventListener('abort', cancel, {once:true});
       window.addEventListener('message', receive);
       try { send({id, method:'tools/call', params:{name, arguments:args}}); }
@@ -127,9 +131,12 @@
     const reply = await localService({text}, signal, undefined, '/api/draft');
     if (reply?.ok !== true) throw Error('请检查当前草稿，避免重复填入。');
   }
+  const canEditPrompt = () => Boolean(token || (hostOrigin && document.documentElement.dataset.lensPrompt === '1'));
   async function globalPrompt(op, prompt) {
-    if (!token) throw Error('请在本机智能面板中编辑全局提示词。');
-    const data = await localService({op,prompt}, undefined, undefined, '/api/prompt');
+    if (!canEditPrompt()) throw Error('请重新打开面板，或在本机智能面板中编辑。');
+    const args = op === 'save' ? {op,prompt} : {op};
+    const data = token ? await localService(args, undefined, undefined, '/api/prompt')
+      : await viaHost(args, undefined, 'lens_prompt');
     if (typeof data?.prompt !== 'string' || typeof data.defaultPrompt !== 'string' ||
         typeof data.customized !== 'boolean') throw Error('全局提示词读取失败，请重新启动智能面板。');
     return data;
@@ -146,6 +153,6 @@
     if (!match || Number(match[1]) > 65535) throw Error('本机设置页地址无效，请重新打开面板。');
     return url;
   }
-  globalThis.LensAI = Object.freeze({legacyHost,globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
+  globalThis.LensAI = Object.freeze({legacyHost,canEditPrompt,globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
     settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
 })();

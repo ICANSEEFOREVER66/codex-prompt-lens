@@ -24,35 +24,35 @@ header,main{max-width:1080px;margin:auto}
 header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.revise,#noticeBox{
   display:flex;align-items:center;gap:10px
 }
-header{height:72px;border-bottom:1px solid var(--rule);gap:24px}
+header{min-height:72px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--rule);gap:8px 22px}
+.panelTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;max-width:100%;margin-left:auto}
+.panelTools .plain{min-height:34px}
+.panelTools svg{width:16px;height:16px}
+.brand{white-space:nowrap}
 .brand{margin-right:auto;font:650 22px/1 "Aptos Display","Segoe UI",sans-serif;letter-spacing:-.65px}
 .brand svg{width:34px;height:34px;stroke:none}
 #connection,.note,.after,.top span,#versionInfo,#refineNotice,#hint{color:var(--muted);font-size:13px}
 #connection{gap:7px;white-space:nowrap}
 #promptSettings,#apiSettings,#info{white-space:nowrap}
 #promptDialog{width:min(600px,95vw);max-height:calc(100dvh - 24px);overflow-wrap:anywhere}
+/* Keep the dialog title and actions reachable in short sidebar windows. */
+#promptDialog[open]{display:flex;flex-direction:column}
+#promptDialog > .top,#promptEditor > .bar{flex:none}
+#promptEditor{display:flex;flex-direction:column;min-height:0}
+#promptBody,#promptFallback{min-height:0;overflow-y:auto;scrollbar-width:thin}
+#promptBody{padding:2px}
 #promptScope{margin-bottom:18px}
 #globalPrompt{font-size:15px;line-height:1.7;border:1px solid var(--rule);padding:12px 14px;border-radius:10px;margin:7px 0 0;min-height:125px;max-height:43dvh;overflow-y:auto}
 #globalPrompt:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--wash)}
 #promptPrivacy{margin-top:9px}
-#promptStatus{color:var(--green);font-size:13px;margin-top:12px}
+#promptStatus{flex:none;color:var(--green);font-size:13px;margin-top:12px}
 #promptStatus[data-error=true]{color:var(--alert)}
 #promptDialog #promptReset{margin-right:auto;flex:none}
 #promptDialog #promptSave{min-width:99px;flex:none}
-@media(max-width:700px){header:has(#promptSettings:not([hidden])) #connection{display:none}}
-@media(max-width:489px){
-  #promptSettings svg{display:none}
-  header:has(#promptSettings:not([hidden])) #info span{display:none}
-  header:has(#promptSettings:not([hidden])) #info svg{display:inline}
-  header:has(#promptSettings:not([hidden])) #apiSettings svg{display:none}
-}
-@media(max-width:378px){
-  header:has(#promptSettings:not([hidden])){gap:8px}
-  header:has(#promptSettings:not([hidden])) .brand{font-size:16px;gap:5px;white-space:nowrap}
-  header:has(#promptSettings:not([hidden])) .brand svg{width:22px;height:22px}
-  #promptSettings,#apiSettings{font-size:12px}
-}
-@media(max-width:315px){header:has(#promptSettings:not([hidden])) .brand{font-size:0;gap:0}}
+#promptLaunch,#promptLinkBox{display:block;margin-top:12px}
+#promptLink{display:block;margin-top:6px;width:100%;font-size:13px;padding:6px;background:var(--wash);border:1px solid var(--rule);border-radius:6px}
+#promptEditor .top{flex-wrap:wrap;gap:2px 8px}
+#promptCount{font-variant-numeric:tabular-nums}
 #connection::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid currentColor}
 #connection.ready::before{background:#429275;border-color:#429275;box-shadow:0 0 0 3px #3da97919}
 h1,h2,p,pre{margin:0}
@@ -92,11 +92,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #resultTitle{color:var(--green)}
 label{font-weight:600}
 textarea{resize:vertical;line-height:1.9;display:block;width:100%;min-width:0;border:0;background:transparent;padding:0;margin:15px 0;outline:none}
-.slotHead{height:28px;justify-content:flex-start;flex-wrap:nowrap;white-space:nowrap}
+.slotHead{min-height:28px;justify-content:flex-start;flex-wrap:wrap;gap:3px 9px}
+.slotHead .tools{flex-wrap:wrap;row-gap:2px}
+.slotHead label,.slotHead button,#count,#versionInfo{white-space:nowrap}
+.slotHead .tools:has(>button:only-child[hidden]){display:none}
 .slotHead label{font-size:16px}
 #resultTitle{outline:0;font-weight:600}
-.timer{margin-left:auto}
-.timer{white-space:nowrap;font-variant-numeric:tabular-nums}
+.timer{margin-left:auto;max-width:100%;font-variant-numeric:tabular-nums;text-align:right}
 .textSlot{
   position:relative;flex:1;display:flex;flex-direction:column;scroll-margin-top:40px;
   min-width:0;margin:12px 0 15px;font-size:16px;line-height:1.8
@@ -178,11 +180,14 @@ kbd{display:inline-block;padding:1px 6px;margin:0 3px;border:1px solid var(--rul
 .revise:focus-within{border-color:var(--focus)}
 #feedback{flex:1;margin:0;line-height:1.6;min-height:44px}
 #refineNotice:not(:empty){margin-top:6px;color:var(--alert)}
-dialog{color:var(--ink);width:min(550px,95vw);padding:26px;box-shadow:0 24px 70px #122c2960}
+dialog{color:var(--ink);width:min(550px,95vw);max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);
+  overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;scroll-padding-block:55px 14px;padding:26px;box-shadow:0 24px 70px #122c2960}
 dialog::backdrop{background:#102c2660;backdrop-filter:blur(3px)}
 dialog p,dialog .note{display:block;margin-top:14px}
 #about{width:min(570px,95vw);padding-top:0;max-height:min(88dvh,810px);overflow-wrap:anywhere;scrollbar-width:thin}
-#about .top{position:sticky;top:0;background:var(--white);padding:17px 0 10px;border-bottom:1px solid var(--rule)}
+dialog > .top:first-child{flex-wrap:wrap;gap:4px 12px}
+dialog > .top:first-child .plain{min-height:32px;flex:none}
+#about .top{position:sticky;z-index:1;top:0;background:var(--white);padding:17px 0 10px;border-bottom:1px solid var(--rule)}
 #about p{color:var(--muted);font-size:14px;line-height:1.7}
 #about p strong{color:var(--ink);margin-right:4px}
 #about .intro{color:var(--ink)}
@@ -249,9 +254,8 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .before,.afterEdit{padding:14px 18px}
 }
 @media(max-width:620px){
-  header{height:61px;gap:14px}
+  header{min-height:0;gap:7px 12px;padding:10px 0 8px}
   .brand{font-size:20px}.brand svg{width:30px;height:30px}
-  #hint{display:none}
   .lead{margin:14px 0}
   .before,.afterEdit,dialog{padding:13px 15px}
   .tools{gap:13px}
@@ -265,38 +269,33 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .revise{padding:10px 12px}
 }
 @media(max-width:540px){
-  #connection{display:none}
   .after{align-items:flex-start}
 }
 @media(max-width:440px){
   #noticeBox{align-items:start;flex-direction:column}
   #roundInfo{font-size:12px}
-  #info svg{display:none}
   #info{min-width:28px}
   .revise{flex-direction:column;align-items:stretch}
   #refine{align-self:flex-end;font-size:13px;padding:8px 13px}
 }
 @media(max-width:370px){
-  #apiSettings svg{display:none}
   #count,.slotHead .tools button{font-size:12px}
   .slotHead .tools{gap:9px}
   header{gap:9px}
-  .brand{font-size:18px;gap:6px}
+  .brand{font-size:17px;gap:6px}
   .actions{gap:6px}
   select{padding-left:6px;padding-right:15px;font-size:12px}
   .select::after{right:7px;width:5px;height:5px}
   .primary,.choice{padding:10px}
-  .bar{justify-content:stretch}.bar button{flex:1}
-  #apiActions button{flex:none}
+  .bar button{flex:1 0 auto}
   .slotHead .timer{font-size:11px}
   .slotHead{gap:5px}
   #versionInfo,#roundInfo{font-size:11px}
 }
 @media(max-height:500px){
   body{padding-bottom:5px}
-  header{height:46px}
+  header{min-height:0;padding-block:5px;row-gap:3px}
   .lead{margin:8px 0}
-  #hint{display:none}
   .lead h1{font-size:22px}
   .before,.afterEdit{padding:10px 13px}
   .textSlot{margin:8px 0}
@@ -319,6 +318,12 @@ dialog p,dialog .note{display:block;margin-top:14px}
 #modelBadge::before{content:"";width:7px;height:7px;flex:none;background:#48ad83;border-radius:50%}
 #modelName{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #modelBadge svg{width:14px;height:14px}
+.lead{flex-wrap:wrap;row-gap:7px}
+.lead h1{white-space:nowrap}
+#modelBadge{min-width:0}
+#apiFields input,#apiLink,#customBox input,.revise,.apiTestLine{min-width:0}
+dialog button{max-width:100%}
+dialog .bar button{white-space:nowrap}
 #modelBadge:hover{border-color:var(--focus)}
 #editorFoot{justify-content:flex-end}
 #onboarding{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:17px 24px;
@@ -356,20 +361,98 @@ dialog p,dialog .note{display:block;margin-top:14px}
 @media(max-width:550px){
   #onboarding{grid-template-columns:1fr}
   #apiShortcut{grid-row:3}
-  .connectSteps li{display:flex;font-size:13px;align-items:flex-start;flex-wrap:wrap;gap:0 8px}
-  .connectSteps li b{display:none}
-  .connectSteps span{flex:1;color:#edf9ed}
+  .connectSteps li{display:grid;font-size:13px;gap:0 8px;grid-template-columns:22px minmax(0,1fr)}
+  .connectSteps span{color:#edf9ed}
   #modelBadge{padding:6px 8px;gap:5px;font-size:12px;max-width:47%}
   .lead h1{font-size:clamp(20px,6vw,26px)}
 }
 @media(prefers-color-scheme:dark){#onboarding{background:linear-gradient(112deg,#1d3b34,#1d4c41);border:1px solid #406155}}
+
+/* Keep all three actions labelled. The toolbar gets its own row in the sidebar. */
+@media(max-width:700px){
+  header{min-height:0;padding-block:10px 8px;gap:7px 10px}
+  .brand{font-size:19px;gap:8px}
+  .brand svg{width:28px;height:28px}
+  #connection{font-size:12px}
+  .panelTools{flex:1 0 100%;gap:4px;justify-content:space-between;background:var(--wash);padding:2px;border-radius:11px}
+  .panelTools .plain{flex:1 0 auto;gap:5px;padding:5px 6px;min-height:34px;border-radius:9px;font-weight:600}
+  .panelTools .plain:hover:enabled{background:var(--white);text-decoration:none}
+  .panelTools .plain:focus-visible{outline-offset:0}
+  .lead{margin:11px 0}
+  #hint{font-size:12px}
+}
+@media(max-width:440px){
+  body{padding-inline:clamp(8px,3.5vw,15px)}
+  #apiTestRow .apiTestLine{flex-wrap:wrap;gap:5px}
+  #apiTestHint{flex:1 1 95px}
+  .bar{gap:7px}
+  .bar button{min-height:36px}
+  #promptScope{margin:8px 0 10px}
+  #promptStatus{margin-top:7px}
+  dialog > .top h2{font-size:18px}
+}
+@media(max-width:345px){
+  .panelTools svg{display:none}
+  .panelTools .plain{padding-inline:4px}
+  .brand{font-size:17px;gap:5px}
+  .brand svg{width:24px;height:24px}
+  .before,.afterEdit,dialog{padding:11px}
+  #promptDialog #promptSave{min-width:76px}
+  .slotHead .tools{gap:4px 9px}
+  .slotHead .timer,.slotHead .timer span{font-size:12px}
+  .editor .actions{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .runActions button,.resultActions button{font-size:13px}
+  #apiLinkBox .apiTestLine{display:grid;gap:4px}
+  #apiActions button,#apiManage button,#confirm .bar button{flex-basis:100%}
+  #globalPrompt{padding:9px;font-size:14px}
+}
+@media(max-width:295px){
+  .panelTools .plain{font-size:12px}
+  #connection{font-size:11px}
+  .lead{align-items:start;flex-direction:column}
+  #modelBadge{max-width:100%}
+  .editor .actions,.runActions:has(#stop:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  select{font-size:14px;padding-inline:10px 25px}
+  .select::after{right:14px}
+  .slotHead{gap:3px 7px}
+  .slotHead label{font-size:15px}
+  #apiTarget{margin-left:0}
+  .apiSummary{padding:9px}
+  #onboarding{padding:12px;grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:245px){
+  .resultActions{grid-template-columns:minmax(0,1fr)}
+  #promptDialog #promptSave{min-width:65px}
+}
+@media(max-width:209px){
+  #promptDialog .bar button{flex:1 0 100%}
+}
+@media(max-height:500px){
+  header{padding-block:6px;row-gap:4px}
+  .panelTools .plain{min-height:30px}
+  .lead{margin-block:7px}
+  #promptDialog,#apiDialog,#confirm{padding-top:0}
+  dialog > .top:first-child{position:sticky;top:0;z-index:1;background:var(--white);padding-block:5px;border-bottom:1px solid var(--rule)}
+  #about .top{padding-block:5px}
+  #globalPrompt,#draft{min-height:78px;max-height:36dvh}
+  #promptEditor .bar{margin-top:6px}
+  #promptDialog{padding-bottom:7px}
+  #promptScope{margin-top:2px}
+}
 #updates:not([hidden]),.updateLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #updates:not([hidden]),.updateCard{border:1px solid var(--rule);background:var(--wash);border-radius:14px;padding:12px 15px;margin:14px 0}
 #updates span,.updateLine strong{flex:1 1 auto;font-size:14px}
 .updateLine .check{margin:0;font-size:13px}
 .updateCard small,.updateCard [role=status]{display:block;font-size:13px;color:var(--muted);margin-top:6px}
 .updateCard .primary,#updates .primary{min-height:35px;font-size:14px;padding:6px 14px}
-.updateCard .primary{margin-top:9px}</style>
+.updateCard .primary{margin-top:9px}
+
+#updates,.updateCard,.updateLine{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){
+  #updates:not([hidden]),.updateCard{padding:10px}
+  #updates span{flex-basis:100%}
+  .updateLine strong{flex-basis:100%}
+}</style>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -381,9 +464,10 @@ dialog p,dialog .note{display:block;margin-top:14px}
 </svg>
 <header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#11695B"/><g stroke="white" stroke-width="4" fill="none"><circle cx="27" cy="30" r="14"/><path d="M37 40 49 52M21 27h12m-12 6h7"/></g><path fill="#D8F594" stroke="none" d="M46 7q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11"/></svg>Prompt Lens</div>
 <span id="connection"></span>
-<button id="promptSettings" class="plain" aria-haspopup="dialog" aria-controls="promptDialog" title="全局提示词" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L21 6l-4-4L4 15zM13 20h8"/></svg>全局提示词</button>
+<nav class="panelTools" aria-label="面板设置与帮助">
+<button id="promptSettings" class="plain" aria-haspopup="dialog" aria-controls="promptDialog" title="全局提示词"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L21 6l-4-4L4 15zM13 20h8"/></svg>全局提示词</button>
 <button id="apiSettings" class="plain" aria-haspopup="dialog" aria-controls="apiDialog"><svg aria-hidden="true"><use href="#settings"/></svg>API 设置</button>
-<button id="info" class="plain" aria-haspopup="dialog" aria-controls="about" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></header>
+<button id="info" class="plain" aria-haspopup="dialog" aria-controls="about" aria-label="使用说明" title="使用说明"><svg aria-hidden="true"><use href="#guide"/></svg><span>使用说明</span></button></nav></header>
 <main>
 <div id="updates" hidden></div>
 <section id="onboarding" hidden aria-labelledby="welcomeTitle">
@@ -471,12 +555,22 @@ dialog p,dialog .note{display:block;margin-top:14px}
 </main>
 <dialog id="promptDialog" aria-labelledby="promptHeading">
 <div class="top"><h2 id="promptHeading">全局提示词</h2><button class="plain" id="promptClose">关闭</button></div>
-<p class="note" id="promptScope">保存后，聊天技能和自定义 API 都会采用这份优化偏好。本轮明确要求优先。不改变技能触发方式。</p>
+<div id="promptFallback" hidden>
+<p id="promptTip"></p>
+<button id="promptLaunch" class="primary" hidden>打开本机编辑器</button>
+<label id="promptLinkBox" hidden>本机编辑器地址<input id="promptLink" readonly></label>
+<p id="promptLinkStatus" class="note" role="status"></p>
+</div>
+<div id="promptEditor" hidden>
+<div id="promptBody">
+<p class="note" id="promptScope">面板和聊天技能共用这份优化要求。本轮明确要求优先，不改动 Codex 全局指令。</p>
 <div class="top"><label for="globalPrompt">默认优化要求</label><span id="promptCount">0 / 4000</span></div>
 <textarea id="globalPrompt" rows="8" maxlength="4000" aria-describedby="promptScope promptPrivacy" spellcheck="false"></textarea>
 <p id="promptPrivacy" class="note">优化时会将这段文字发给所选模型，请勿填写密钥或私人资料。</p>
+</div>
 <div id="promptStatus" role="status"></div>
 <div class="bar"><button class="plain" id="promptReset">恢复默认</button><button class="primary" id="promptSave">保存</button></div>
+</div>
 </dialog>
 <dialog id="apiDialog" aria-labelledby="apiTitle" aria-describedby="apiStatus">
 <div class="top"><h2 id="apiTitle">API 设置</h2><button class="plain close" id="apiClose">关闭</button></div>
@@ -543,7 +637,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
 <h3>常见问题</h3>
 <details><summary>点击优化后会发生什么？</summary><p>Prompt Lens 只调用你接入的 API，费用由服务商决定。本机智能面板可边生成边预览，会话面板在完成后显示结果。修改后的提示词由你决定是否发送给 Codex。</p></details>
 <details><summary>怎样修改全局提示词？</summary>
-<p>在本机智能面板点「全局提示词」，或在 Prompt-Lens.cmd 中选 9。修改预填内容后点「保存」。恢复时先点「恢复默认」再保存。面板与技能共享优化偏好，不会改变 Codex 全局指令。</p></details>
+<p>点面板顶部的「全局提示词」，修改预填内容后点「保存」。想撤销自定义内容，先点「恢复默认」，再点「保存」。聊天技能和面板共享这份偏好。若刚升级还显示旧服务，请完全退出并重新打开 Codex。</p></details>
 <details><summary>如何连接 DeepSeek 或其他 API？</summary>
 <p>在本机智能面板点「API 设置」，核对服务地址和模型，填写密钥，点「保存并使用」。已保存的配置可以点「更改 API 设置」修改。DeepSeek 官方接口可在保存后重新打开设置，点「测试连接」。</p>
 <p>如果当前页面不能配置，请解压完整项目，在 Windows 双击「启动智能面板.cmd」，或在项目目录运行 <code>node mcp/launch.mjs</code>。密钥只填在设置页。</p></details>
@@ -634,12 +728,16 @@ dialog p,dialog .note{display:block;margin-top:14px}
         cleanup();
         const result = msg.result;
         const body = result?.content?.find?.(item => item.type === 'text')?.text;
-        if (msg.error || !result) return reject(Error('会话未能调用优化工具，请重试或运行「启动智能面板.cmd」。'));
+        if (msg.error || !result) return reject(Error(name==='lens_prompt'
+          ? '未能连接提示词编辑器，请重启 Codex 后再试。' : '会话未能调用优化工具，请重试或运行「启动智能面板.cmd」。'));
         if (result.isError) return reject(Error(body || '本次优化未完成，请重试。'));
         try { resolve(result.structuredContent ?? JSON.parse(body)); }
         catch { reject(Error('未收到有效的提示词，请重试。')); }
       }
-      const timer = setTimeout(() => finish('会话优化超时，请重试或运行「启动智能面板.cmd」。'), name==='api_status' ? 3500 : 61000);
+      const timeout = name==='api_status' ? 3500 : name==='lens_prompt' ? 10000 : 61000;
+      const timeoutNote = name==='lens_prompt' ? '编辑器响应超时，请重新打开并核对已保存的内容。'
+        : '会话优化超时，请重试或运行「启动智能面板.cmd」。';
+      const timer = setTimeout(() => finish(timeoutNote), timeout);
       signal?.addEventListener('abort', cancel, {once:true});
       window.addEventListener('message', receive);
       try { send({id, method:'tools/call', params:{name, arguments:args}}); }
@@ -684,9 +782,12 @@ dialog p,dialog .note{display:block;margin-top:14px}
     const reply = await localService({text}, signal, undefined, '/api/draft');
     if (reply?.ok !== true) throw Error('请检查当前草稿，避免重复填入。');
   }
+  const canEditPrompt = () => Boolean(token || (hostOrigin && document.documentElement.dataset.lensPrompt === '1'));
   async function globalPrompt(op, prompt) {
-    if (!token) throw Error('请在本机智能面板中编辑全局提示词。');
-    const data = await localService({op,prompt}, undefined, undefined, '/api/prompt');
+    if (!canEditPrompt()) throw Error('请重新打开面板，或在本机智能面板中编辑。');
+    const args = op === 'save' ? {op,prompt} : {op};
+    const data = token ? await localService(args, undefined, undefined, '/api/prompt')
+      : await viaHost(args, undefined, 'lens_prompt');
     if (typeof data?.prompt !== 'string' || typeof data.defaultPrompt !== 'string' ||
         typeof data.customized !== 'boolean') throw Error('全局提示词读取失败，请重新启动智能面板。');
     return data;
@@ -703,7 +804,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (!match || Number(match[1]) > 65535) throw Error('本机设置页地址无效，请重新打开面板。');
     return url;
   }
-  globalThis.LensAI = Object.freeze({legacyHost,globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
+  globalThis.LensAI = Object.freeze({legacyHost,canEditPrompt,globalPrompt,updates,openSettings,connect,available,run,canTest,test,canFill,fill,
     settings:()=>configRequest('status'), save:input=>configRequest('save',input), clear:()=>configRequest('clear')});
 })();</script>
 <script>(() => {
@@ -984,6 +1085,23 @@ dialog p,dialog .note{display:block;margin-top:14px}
     } finally {
       lockSettings(false);
     }
+  };
+  // v2.7.2/3 can launch a validated loopback page but cannot edit preferences inline.
+  $('promptLaunch').onclick = async event => {
+    const button = $('promptLaunch'), dialog = $('promptDialog');
+    if (!event.isTrusted || button.disabled || button.hidden || !dialog.open) return;
+    button.disabled = true;
+    $('promptLinkStatus').textContent = '正在连接本机编辑器…';
+    try {
+      const url = (await globalThis.LensAI.openSettings()).replace(/#api$/, '#prompt');
+      if (!dialog.open) return;
+      $('promptLink').value = url;
+      $('promptLinkBox').hidden = false;
+      $('promptLinkStatus').textContent = '若未自动打开，请复制上方地址到本机浏览器。';
+      post({ id: ++requestId, method:'ui/open-link', params:{url} });
+    } catch {
+      $('promptLinkStatus').textContent = '无法打开本机编辑器，请退出并重新打开 Codex。';
+    } finally { button.disabled = false; }
   };
   $('copyLink').onclick = () => copyText($('apiLink'), $('linkStatus'));
   $('apiTest').onclick = testConnection;
@@ -1321,7 +1439,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.3'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.0'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -1394,19 +1512,17 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (location.hash === '#api') openSettings();
   }
 })();</script>
-<script>// Only a top-level loopback page may read or write the user's shared preferences.
+<script>// Load shared preferences on demand. Never put them in the page or chat draft at startup.
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const trigger = $('promptSettings'), dialog = $('promptDialog');
   const editor = $('globalPrompt'), save = $('promptSave'), reset = $('promptReset');
   const message = $('promptStatus'), close = $('promptClose');
-  const service = globalThis.LensAI?.globalPrompt;
-  const local = window === parent && location.protocol === 'http:' && location.hostname === '127.0.0.1'
-    && document.querySelector('meta[name="lens-token"]') && service;
-  if (!local) return;
-  trigger.hidden = false;
-  let loaded, busy = false;
+  const api = globalThis.LensAI;
+  const framed = window !== parent;
+  let loaded, busy = false, revision = 0;
+  if (framed) $('promptPrivacy').textContent = '侧栏编辑通过 Codex 转发，优化时会发给所选模型。请勿填写密钥或私人资料。';
 
   function refresh(note = '', error = false) {
     const value = editor.value;
@@ -1414,7 +1530,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     editor.disabled = busy || !loaded;
     save.disabled = busy || !changed || !value.trim() || value.length > 4000;
     reset.disabled = busy || !loaded || value === loaded.defaultPrompt;
-    close.disabled = busy;
+    close.disabled = busy && !!loaded;
     $('promptCount').textContent = value.length + ' / 4000';
     message.textContent = note || (!value.trim() ? '请填写优化提示词。' :
       changed ? '有未保存的修改' : loaded?.customized ? '正在使用自定义提示词' : '正在使用默认提示词');
@@ -1422,14 +1538,18 @@ dialog p,dialog .note{display:block;margin-top:14px}
   }
   async function request(op) {
     if (busy) return;
+    const ticket = ++revision;
     busy = true;
     refresh(op === 'status' ? '正在读取…' : '正在保存…');
     try {
-      loaded = await service(op, op === 'save' ? editor.value : undefined);
+      const data = await api.globalPrompt(op, op === 'save' ? editor.value : undefined);
+      if (ticket !== revision || !dialog.open) return;
+      loaded = data;
       editor.value = loaded.prompt;
       busy = false;
       refresh(op === 'status' ? '' : '已保存，下次优化生效。');
     } catch (error) {
+      if (ticket !== revision || !dialog.open) return;
       busy = false;
       refresh(error?.message || '无法更新设置，请重试。', true);
     }
@@ -1438,13 +1558,32 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (trigger.disabled || dialog.open) return;
     loaded = null;
     editor.value = '';
+    const editable = api?.canEditPrompt();
+    $('promptEditor').hidden = !editable;
+    $('promptFallback').hidden = !!editable;
+    if (!editable) {
+      const canLaunch = framed && api?.available() && !api.legacyHost;
+      $('promptTip').textContent = canLaunch
+        ? '当前服务支持在本机编辑。重启 Codex 加载新版后，也可以直接在侧栏编辑。'
+        : framed ? '请完全退出并重新打开 Codex 以连接新版编辑器。也可以运行 Prompt-Lens.cmd，选择 9 编辑全局提示词。'
+        : '请在完整安装包中运行 Prompt-Lens.cmd，选择 9，或运行 node mcp/launch.mjs --prompt。';
+      $('promptLaunch').hidden = !canLaunch;
+      $('promptLinkBox').hidden = true;
+      $('promptLinkStatus').textContent = '';
+    }
     dialog.showModal();
-    request('status');
+    dialog.scrollTop = 0;
+    if (editable) request('status');
   }
   trigger.onclick = open;
-  close.onclick = () => { if (!busy) dialog.close(); };
-  dialog.oncancel = e => { if (busy) e.preventDefault(); };
-  dialog.onclose = () => { loaded = null; editor.value = ''; };
+  close.onclick = () => dialog.close();
+  dialog.oncancel = e => { if (close.disabled) e.preventDefault(); };
+  dialog.onclose = () => {
+    ++revision;
+    busy = false;
+    loaded = null;
+    editor.value = $('promptLink').value = '';
+  };
   editor.oninput = () => refresh();
   reset.onclick = () => {
     if (!loaded || busy) return;
@@ -1455,7 +1594,7 @@ dialog p,dialog .note{display:block;margin-top:14px}
     if (save.disabled || !loaded) return;
     request(editor.value === loaded.defaultPrompt ? 'reset' : 'save');
   };
-  if (location.hash === '#prompt') open();
+  if (!framed && location.hash === '#prompt') open();
 })();
 // Never take a download target or an API credential from the page.
 (() => {

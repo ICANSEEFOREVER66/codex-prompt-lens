@@ -1,4 +1,4 @@
-# Prompt Lens 2.7.3 实现方案与项目结构
+# Prompt Lens 2.8.0 实现方案与项目结构
 
 ## 1. 设计和工具来源
 
@@ -97,7 +97,7 @@ flowchart TD
 
 ### 全局优化偏好
 
-本机面板通过与 API 设置相同的同源、令牌校验访问 `POST /api/prompt`。`status` 只读，`save` 接收非空字符串 `prompt`，`reset` 恢复默认。自定义文本以 UTF-8 保存在 `$CODEX_HOME/prompt-lens/global-prompt.txt`。默认值由优化器和独立技能提供。每轮模型调用由服务端读取后添加到 JSON 的 `globalPrompt` 字段，调用者无法在优化请求内覆盖。单次明确需求优先，触发和权限独立。
+本机面板通过与 API 设置相同的同源、令牌校验访问 `POST /api/prompt`。左右侧栏打开编辑器后才通过 `lens_prompt` 读取偏好。两种入口使用同一份参数校验和存储。`status` 只读，`save` 接收非空字符串 `prompt`，`reset` 恢复默认。自定义文本以 UTF-8 保存在 `$CODEX_HOME/prompt-lens/global-prompt.txt`。默认值由优化器和独立技能提供。每轮模型调用由服务端读取后添加到 JSON 的 `globalPrompt` 字段，调用者无法在优化请求内覆盖。单次明确需求优先，触发和权限独立。
 
 ### 聊天中的 API 授权
 
@@ -152,7 +152,7 @@ Windows 访问 DeepSeek 官方 HTTPS 服务时，[传输模块](../mcp/transport
 - `POST /api/settings` 的 `test` 操作只接收当前已保存配置的 `apiEndpoint` 和 `apiModel`，目标不一致则拒绝。仅支持官方 DeepSeek 路径，固定查询 `GET /models` 与 `GET /user/balance`，仅返回 `message` 或 `error`。不会发送提示词，不返回金额、密钥或上游原始报错。
 - `POST /api/draft` 仅接受 `text`，限 31,000 个 UTF-16 码元。服务使用自身地址校验目标地址，沿用同源验证、令牌和并发限制。对已处理或无法确认的相同内容，缓存加盐摘要 5 秒防止重复。Windows 下的 [draft.mjs](../mcp/draft.mjs) 通过标准输入将文字交给固定的 PowerShell 辅助程序。它只针对打包的 Codex 桌面窗口，在前台面板、焦点、原生编辑框和草稿状态均匹配时才尝试写入。仅返回状态，失败不自动重试。
 - `POST /api/optimize` 为自定义 API 返回 NDJSON。`delta` 携带增量 `text`，`done` 携带完整 `prompt` 和 `direction`，流中失败以 `error` 结束。服务收到客户端断开信号后请求取消。
-- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v11.html`。`open_prompt_lens` 只打开会话面板。安装副本在启动时检查 `sidebar.enabled`，启用后再提供仅限应用可见的 `open_prompt_lens_home` 和独立资源 `ui://prompt-lens/home-v11.html`。这两个地址保持固定。服务还兼容 v12、v13、v14 三对历史地址，按请求原样返回 URI，关闭左侧入口会同时关闭所有 home 地址。服务返回页面时标记自身支持的设置与更新功能，防止由旧进程读取新版 HTML 时调用不存在的工具。左侧页面不向会话写入草稿。`api_status` 只读并强制 `editable: false`。`open_lens_settings` 在同一个服务进程中临时启动仅监听回环地址的设置页，空闲 15 分钟后关闭。`lens_updates` 处理版本检查、自动检查设置与安装。`optimize_prompt` 只允许一个优化任务同时运行。这四项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
+- [MCP 服务](../mcp/server.mjs)通过 stdio 提供 `ui://prompt-lens/panel-v11.html`。`open_prompt_lens` 只打开会话面板。安装副本在启动时检查 `sidebar.enabled`，启用后再提供仅限应用可见的 `open_prompt_lens_home` 和独立资源 `ui://prompt-lens/home-v11.html`。这两个地址保持固定。服务还兼容 v12、v13、v14 三对历史地址，按请求原样返回 URI，关闭左侧入口会同时关闭所有 home 地址。服务返回页面时标记自身支持的设置与更新功能，防止由旧进程读取新版 HTML 时调用不存在的工具。左侧页面不向会话写入草稿。`api_status` 只读并强制 `editable: false`。`open_lens_settings` 在同一个服务进程中临时启动仅监听回环地址的设置页，空闲 15 分钟后关闭。`lens_updates` 处理版本检查、自动检查设置与安装。`optimize_prompt` 只允许一个优化任务同时运行。`lens_prompt` 仅在运行中的服务声明 `data-lens-prompt` 时启用。这五项标记 `_meta.ui.visibility: ["app"]`，由宿主限制可见性。原始 stdio 连接没有独立的调用者身份校验。会话面板的输入和结果经过宿主转发，详见[面板说明](panel.md)。
 
 ## 6. 配置存储与单次 CLI
 

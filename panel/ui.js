@@ -277,6 +277,23 @@
       lockSettings(false);
     }
   };
+  // v2.7.2/3 can launch a validated loopback page but cannot edit preferences inline.
+  $('promptLaunch').onclick = async event => {
+    const button = $('promptLaunch'), dialog = $('promptDialog');
+    if (!event.isTrusted || button.disabled || button.hidden || !dialog.open) return;
+    button.disabled = true;
+    $('promptLinkStatus').textContent = '正在连接本机编辑器…';
+    try {
+      const url = (await globalThis.LensAI.openSettings()).replace(/#api$/, '#prompt');
+      if (!dialog.open) return;
+      $('promptLink').value = url;
+      $('promptLinkBox').hidden = false;
+      $('promptLinkStatus').textContent = '若未自动打开，请复制上方地址到本机浏览器。';
+      post({ id: ++requestId, method:'ui/open-link', params:{url} });
+    } catch {
+      $('promptLinkStatus').textContent = '无法打开本机编辑器，请退出并重新打开 Codex。';
+    } finally { button.disabled = false; }
+  };
   $('copyLink').onclick = () => copyText($('apiLink'), $('linkStatus'));
   $('apiTest').onclick = testConnection;
   $('apiSave').onclick = () => writeSettings();
@@ -613,7 +630,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.7.3'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.0'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }

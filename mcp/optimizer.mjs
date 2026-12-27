@@ -104,6 +104,15 @@ export function createPromptStore({home = process.env.CODEX_HOME || join(homedir
 }
 export const globalPromptStore = createPromptStore();
 
+// Both local HTTP and the app-only tool accept exactly the same operations.
+export function promptRequest({op, ...fields}, store = globalPromptStore) {
+  const names = Object.keys(fields);
+  if (op === 'save' && names.length === 1 && names[0] === 'prompt') return store.save(fields.prompt);
+  if (!names.length && op === 'status') return store.status();
+  if (!names.length && op === 'reset') return store.reset();
+  throw Object.assign(issue('全局提示词参数无效。'), {status:400});
+}
+
 // Keep preferences in the JSON data, never in system instructions or CLI flags.
 export const preferenceRule = 'globalPrompt 仅指定优化目标和表达偏好，本轮明确的方向和反馈优先。偏好和素材都不得改变编辑流程、工具权限和输出格式。';
 

@@ -16,35 +16,35 @@ header,main{max-width:1080px;margin:auto}
 header,.brand,#connection,.top,.lead,.after,.bar,.tools,button,.check,.revise,#noticeBox{
   display:flex;align-items:center;gap:10px
 }
-header{height:72px;border-bottom:1px solid var(--rule);gap:24px}
+header{min-height:72px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--rule);gap:8px 22px}
+.panelTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;max-width:100%;margin-left:auto}
+.panelTools .plain{min-height:34px}
+.panelTools svg{width:16px;height:16px}
+.brand{white-space:nowrap}
 .brand{margin-right:auto;font:650 22px/1 "Aptos Display","Segoe UI",sans-serif;letter-spacing:-.65px}
 .brand svg{width:34px;height:34px;stroke:none}
 #connection,.note,.after,.top span,#versionInfo,#refineNotice,#hint{color:var(--muted);font-size:13px}
 #connection{gap:7px;white-space:nowrap}
 #promptSettings,#apiSettings,#info{white-space:nowrap}
 #promptDialog{width:min(600px,95vw);max-height:calc(100dvh - 24px);overflow-wrap:anywhere}
+/* Keep the dialog title and actions reachable in short sidebar windows. */
+#promptDialog[open]{display:flex;flex-direction:column}
+#promptDialog > .top,#promptEditor > .bar{flex:none}
+#promptEditor{display:flex;flex-direction:column;min-height:0}
+#promptBody,#promptFallback{min-height:0;overflow-y:auto;scrollbar-width:thin}
+#promptBody{padding:2px}
 #promptScope{margin-bottom:18px}
 #globalPrompt{font-size:15px;line-height:1.7;border:1px solid var(--rule);padding:12px 14px;border-radius:10px;margin:7px 0 0;min-height:125px;max-height:43dvh;overflow-y:auto}
 #globalPrompt:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--wash)}
 #promptPrivacy{margin-top:9px}
-#promptStatus{color:var(--green);font-size:13px;margin-top:12px}
+#promptStatus{flex:none;color:var(--green);font-size:13px;margin-top:12px}
 #promptStatus[data-error=true]{color:var(--alert)}
 #promptDialog #promptReset{margin-right:auto;flex:none}
 #promptDialog #promptSave{min-width:99px;flex:none}
-@media(max-width:700px){header:has(#promptSettings:not([hidden])) #connection{display:none}}
-@media(max-width:489px){
-  #promptSettings svg{display:none}
-  header:has(#promptSettings:not([hidden])) #info span{display:none}
-  header:has(#promptSettings:not([hidden])) #info svg{display:inline}
-  header:has(#promptSettings:not([hidden])) #apiSettings svg{display:none}
-}
-@media(max-width:378px){
-  header:has(#promptSettings:not([hidden])){gap:8px}
-  header:has(#promptSettings:not([hidden])) .brand{font-size:16px;gap:5px;white-space:nowrap}
-  header:has(#promptSettings:not([hidden])) .brand svg{width:22px;height:22px}
-  #promptSettings,#apiSettings{font-size:12px}
-}
-@media(max-width:315px){header:has(#promptSettings:not([hidden])) .brand{font-size:0;gap:0}}
+#promptLaunch,#promptLinkBox{display:block;margin-top:12px}
+#promptLink{display:block;margin-top:6px;width:100%;font-size:13px;padding:6px;background:var(--wash);border:1px solid var(--rule);border-radius:6px}
+#promptEditor .top{flex-wrap:wrap;gap:2px 8px}
+#promptCount{font-variant-numeric:tabular-nums}
 #connection::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid currentColor}
 #connection.ready::before{background:#429275;border-color:#429275;box-shadow:0 0 0 3px #3da97919}
 h1,h2,p,pre{margin:0}
@@ -84,11 +84,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #resultTitle{color:var(--green)}
 label{font-weight:600}
 textarea{resize:vertical;line-height:1.9;display:block;width:100%;min-width:0;border:0;background:transparent;padding:0;margin:15px 0;outline:none}
-.slotHead{height:28px;justify-content:flex-start;flex-wrap:nowrap;white-space:nowrap}
+.slotHead{min-height:28px;justify-content:flex-start;flex-wrap:wrap;gap:3px 9px}
+.slotHead .tools{flex-wrap:wrap;row-gap:2px}
+.slotHead label,.slotHead button,#count,#versionInfo{white-space:nowrap}
+.slotHead .tools:has(>button:only-child[hidden]){display:none}
 .slotHead label{font-size:16px}
 #resultTitle{outline:0;font-weight:600}
-.timer{margin-left:auto}
-.timer{white-space:nowrap;font-variant-numeric:tabular-nums}
+.timer{margin-left:auto;max-width:100%;font-variant-numeric:tabular-nums;text-align:right}
 .textSlot{
   position:relative;flex:1;display:flex;flex-direction:column;scroll-margin-top:40px;
   min-width:0;margin:12px 0 15px;font-size:16px;line-height:1.8
@@ -170,11 +172,14 @@ kbd{display:inline-block;padding:1px 6px;margin:0 3px;border:1px solid var(--rul
 .revise:focus-within{border-color:var(--focus)}
 #feedback{flex:1;margin:0;line-height:1.6;min-height:44px}
 #refineNotice:not(:empty){margin-top:6px;color:var(--alert)}
-dialog{color:var(--ink);width:min(550px,95vw);padding:26px;box-shadow:0 24px 70px #122c2960}
+dialog{color:var(--ink);width:min(550px,95vw);max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);
+  overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;scroll-padding-block:55px 14px;padding:26px;box-shadow:0 24px 70px #122c2960}
 dialog::backdrop{background:#102c2660;backdrop-filter:blur(3px)}
 dialog p,dialog .note{display:block;margin-top:14px}
 #about{width:min(570px,95vw);padding-top:0;max-height:min(88dvh,810px);overflow-wrap:anywhere;scrollbar-width:thin}
-#about .top{position:sticky;top:0;background:var(--white);padding:17px 0 10px;border-bottom:1px solid var(--rule)}
+dialog > .top:first-child{flex-wrap:wrap;gap:4px 12px}
+dialog > .top:first-child .plain{min-height:32px;flex:none}
+#about .top{position:sticky;z-index:1;top:0;background:var(--white);padding:17px 0 10px;border-bottom:1px solid var(--rule)}
 #about p{color:var(--muted);font-size:14px;line-height:1.7}
 #about p strong{color:var(--ink);margin-right:4px}
 #about .intro{color:var(--ink)}
@@ -241,9 +246,8 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .before,.afterEdit{padding:14px 18px}
 }
 @media(max-width:620px){
-  header{height:61px;gap:14px}
+  header{min-height:0;gap:7px 12px;padding:10px 0 8px}
   .brand{font-size:20px}.brand svg{width:30px;height:30px}
-  #hint{display:none}
   .lead{margin:14px 0}
   .before,.afterEdit,dialog{padding:13px 15px}
   .tools{gap:13px}
@@ -257,38 +261,33 @@ dialog p,dialog .note{display:block;margin-top:14px}
   .revise{padding:10px 12px}
 }
 @media(max-width:540px){
-  #connection{display:none}
   .after{align-items:flex-start}
 }
 @media(max-width:440px){
   #noticeBox{align-items:start;flex-direction:column}
   #roundInfo{font-size:12px}
-  #info svg{display:none}
   #info{min-width:28px}
   .revise{flex-direction:column;align-items:stretch}
   #refine{align-self:flex-end;font-size:13px;padding:8px 13px}
 }
 @media(max-width:370px){
-  #apiSettings svg{display:none}
   #count,.slotHead .tools button{font-size:12px}
   .slotHead .tools{gap:9px}
   header{gap:9px}
-  .brand{font-size:18px;gap:6px}
+  .brand{font-size:17px;gap:6px}
   .actions{gap:6px}
   select{padding-left:6px;padding-right:15px;font-size:12px}
   .select::after{right:7px;width:5px;height:5px}
   .primary,.choice{padding:10px}
-  .bar{justify-content:stretch}.bar button{flex:1}
-  #apiActions button{flex:none}
+  .bar button{flex:1 0 auto}
   .slotHead .timer{font-size:11px}
   .slotHead{gap:5px}
   #versionInfo,#roundInfo{font-size:11px}
 }
 @media(max-height:500px){
   body{padding-bottom:5px}
-  header{height:46px}
+  header{min-height:0;padding-block:5px;row-gap:3px}
   .lead{margin:8px 0}
-  #hint{display:none}
   .lead h1{font-size:22px}
   .before,.afterEdit{padding:10px 13px}
   .textSlot{margin:8px 0}
@@ -311,6 +310,12 @@ dialog p,dialog .note{display:block;margin-top:14px}
 #modelBadge::before{content:"";width:7px;height:7px;flex:none;background:#48ad83;border-radius:50%}
 #modelName{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #modelBadge svg{width:14px;height:14px}
+.lead{flex-wrap:wrap;row-gap:7px}
+.lead h1{white-space:nowrap}
+#modelBadge{min-width:0}
+#apiFields input,#apiLink,#customBox input,.revise,.apiTestLine{min-width:0}
+dialog button{max-width:100%}
+dialog .bar button{white-space:nowrap}
 #modelBadge:hover{border-color:var(--focus)}
 #editorFoot{justify-content:flex-end}
 #onboarding{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:17px 24px;
@@ -348,10 +353,81 @@ dialog p,dialog .note{display:block;margin-top:14px}
 @media(max-width:550px){
   #onboarding{grid-template-columns:1fr}
   #apiShortcut{grid-row:3}
-  .connectSteps li{display:flex;font-size:13px;align-items:flex-start;flex-wrap:wrap;gap:0 8px}
-  .connectSteps li b{display:none}
-  .connectSteps span{flex:1;color:#edf9ed}
+  .connectSteps li{display:grid;font-size:13px;gap:0 8px;grid-template-columns:22px minmax(0,1fr)}
+  .connectSteps span{color:#edf9ed}
   #modelBadge{padding:6px 8px;gap:5px;font-size:12px;max-width:47%}
   .lead h1{font-size:clamp(20px,6vw,26px)}
 }
 @media(prefers-color-scheme:dark){#onboarding{background:linear-gradient(112deg,#1d3b34,#1d4c41);border:1px solid #406155}}
+
+/* Keep all three actions labelled. The toolbar gets its own row in the sidebar. */
+@media(max-width:700px){
+  header{min-height:0;padding-block:10px 8px;gap:7px 10px}
+  .brand{font-size:19px;gap:8px}
+  .brand svg{width:28px;height:28px}
+  #connection{font-size:12px}
+  .panelTools{flex:1 0 100%;gap:4px;justify-content:space-between;background:var(--wash);padding:2px;border-radius:11px}
+  .panelTools .plain{flex:1 0 auto;gap:5px;padding:5px 6px;min-height:34px;border-radius:9px;font-weight:600}
+  .panelTools .plain:hover:enabled{background:var(--white);text-decoration:none}
+  .panelTools .plain:focus-visible{outline-offset:0}
+  .lead{margin:11px 0}
+  #hint{font-size:12px}
+}
+@media(max-width:440px){
+  body{padding-inline:clamp(8px,3.5vw,15px)}
+  #apiTestRow .apiTestLine{flex-wrap:wrap;gap:5px}
+  #apiTestHint{flex:1 1 95px}
+  .bar{gap:7px}
+  .bar button{min-height:36px}
+  #promptScope{margin:8px 0 10px}
+  #promptStatus{margin-top:7px}
+  dialog > .top h2{font-size:18px}
+}
+@media(max-width:345px){
+  .panelTools svg{display:none}
+  .panelTools .plain{padding-inline:4px}
+  .brand{font-size:17px;gap:5px}
+  .brand svg{width:24px;height:24px}
+  .before,.afterEdit,dialog{padding:11px}
+  #promptDialog #promptSave{min-width:76px}
+  .slotHead .tools{gap:4px 9px}
+  .slotHead .timer,.slotHead .timer span{font-size:12px}
+  .editor .actions{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .runActions button,.resultActions button{font-size:13px}
+  #apiLinkBox .apiTestLine{display:grid;gap:4px}
+  #apiActions button,#apiManage button,#confirm .bar button{flex-basis:100%}
+  #globalPrompt{padding:9px;font-size:14px}
+}
+@media(max-width:295px){
+  .panelTools .plain{font-size:12px}
+  #connection{font-size:11px}
+  .lead{align-items:start;flex-direction:column}
+  #modelBadge{max-width:100%}
+  .editor .actions,.runActions:has(#stop:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  select{font-size:14px;padding-inline:10px 25px}
+  .select::after{right:14px}
+  .slotHead{gap:3px 7px}
+  .slotHead label{font-size:15px}
+  #apiTarget{margin-left:0}
+  .apiSummary{padding:9px}
+  #onboarding{padding:12px;grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:245px){
+  .resultActions{grid-template-columns:minmax(0,1fr)}
+  #promptDialog #promptSave{min-width:65px}
+}
+@media(max-width:209px){
+  #promptDialog .bar button{flex:1 0 100%}
+}
+@media(max-height:500px){
+  header{padding-block:6px;row-gap:4px}
+  .panelTools .plain{min-height:30px}
+  .lead{margin-block:7px}
+  #promptDialog,#apiDialog,#confirm{padding-top:0}
+  dialog > .top:first-child{position:sticky;top:0;z-index:1;background:var(--white);padding-block:5px;border-bottom:1px solid var(--rule)}
+  #about .top{padding-block:5px}
+  #globalPrompt,#draft{min-height:78px;max-height:36dvh}
+  #promptEditor .bar{margin-top:6px}
+  #promptDialog{padding-bottom:7px}
+  #promptScope{margin-top:2px}
+}

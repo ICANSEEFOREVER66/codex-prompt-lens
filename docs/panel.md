@@ -1,4 +1,4 @@
-# Prompt Lens 2.7.3 面板
+# Prompt Lens 2.8.0 面板
 
 首次打开时，在 **接入你的 API** 点 **配置 API**，选择兼容 OpenAI Chat Completions 的服务。面板和聊天技能都使用你接入的 API。**使用说明** 中也可查看接入步骤。
 
@@ -34,11 +34,13 @@ node mcp/launch.mjs
 
 ## 全局提示词
 
-在本机智能面板点击 **全局提示词**，或用 `node mcp/launch.mjs --prompt` 进入。首次打开预填默认偏好。改写后点 **保存**，从下一次 AI 优化或修订开始应用。需要恢复时，点 **恢复默认 → 保存**。未保存的更改在关闭时丢弃。
+在会话侧栏、左侧独立面板或本机智能面板顶部点击 **全局提示词**。窄侧栏中，三个入口会另起一行，编辑器的保存操作留在底部。也可用 `node mcp/launch.mjs --prompt` 进入。首次打开预填默认偏好。改写后点 **保存**，从下一次 AI 优化或修订开始应用。需要恢复时，点 **恢复默认 → 保存**。未保存的更改在关闭时丢弃。
 
-![全局提示词编辑器](global-prompt.png)
+| 窄侧栏的三个常用入口 | 侧栏内编辑全局提示词 |
+| --- | --- |
+| ![会话侧栏顶部的全局提示词、API 设置与使用说明](sidebar.png) | ![预填偏好与保存按钮](sidebar-editor.png) |
 
-同一 CODEX_HOME 下的聊天技能和自定义 API 共用这一份偏好，最多 4000 个 UTF-16 码元。优化时它会一同发送给所选模型。单次要求优先，技能的触发、执行确认、权限和全局 AGENTS 指令均保持原状。会话面板只应用服务端设置，不能直接修改该文件。
+同一 CODEX_HOME 下的聊天技能和自定义 API 共用这一份偏好，最多 4000 个 UTF-16 码元。优化时它会一同发送给所选模型。单次要求优先，技能的触发、执行确认、权限和全局 AGENTS 指令均保持原状。侧栏的读取和保存由 Codex 转发，只在打开编辑器时读取正文。若要避开宿主转发，可在本机智能面板编辑。升级后旧进程可能还在运行，v2.7.2 和 v2.7.3 可先点 **打开本机编辑器**，完全退出并重启 Codex 后即可直接在新版侧栏编辑。
 
 ## 配置 DeepSeek 或其他兼容接口
 
@@ -213,7 +215,7 @@ AI 优化的原始需求上限为 20,000，自定义方向为 1,500，定向版�
 | 遇到的情况 | 处理方式 |
 | --- | --- |
 | 侧栏显示「未能显示 Prompt Lens」或提示仍在运行旧版服务 | 保存草稿后完全退出 Codex 再打开，从会话侧栏重新进入。仅点「重试」可能仍会使用之前启动的进程。无需重装或清空配置。 |
-| 旧版无法连接更新服务 | 用 v2.7.3 完整包更新已安装的组件，再重启面板。Windows 需要代理时建议使用 Node.js 24.5 以上版本，并检查系统 HTTP 或 HTTPS 代理是否可用。 |
+| 旧版无法连接更新服务 | 用 v2.8.0 完整包更新已安装的组件，再重启面板。Windows 需要代理时建议使用 Node.js 24.5 以上版本，并检查系统 HTTP 或 HTTPS 代理是否可用。 |
 | 从 v2.6.0 升级且启用主动模式 | 一键更新后再在新版完整包运行 `node setup.mjs install`，刷新用户级指令中的 API 授权规则 |
 | 旧版找不到更新入口 | 首次从 v2.5.0 或更早版本升级，请在新版完整包里运行对应安装命令 |
 | 无法连接更新服务 | 确认能访问项目的 GitHub Releases 后手动检查。失败不会自动把请求转给其他站点 |
@@ -245,9 +247,10 @@ codex mcp remove prompt-lens
 
 ## 接口和数据边界
 
-- [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行。用户请求更改 API 设置时，才会启动临时本机服务并返回本机地址。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
+- [MCP 服务](../mcp/server.mjs) 通过 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) 读写 UTF-8 JSON 行。用户请求更改 API 设置或通过旧服务打开本机编辑器时，才会启动临时本机服务并返回本机地址。支持 `2026-07-28` 的 `server/discover` 和逐请求元数据，以及[旧版初始化握手](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)。
 - `open_prompt_lens` 接受空对象 `{}`，附有只读标记和 `thread` 入口。`_meta.ui.resourceUri` 与 `resources/list` 指向 `ui://prompt-lens/panel-v11.html`。开启左侧入口还会提供 `open_prompt_lens_home` 和 `ui://prompt-lens/home-v11.html`，仅供应用打开。`resources/read` 接受这两个固定地址及已发布的 v12、v13、v14 对应地址，关闭主导航后所有 home 地址均失效。服务返回内联 HTML，禁止页面直接联网，仅请求剪贴板写入权限。
-- `api_status`、`open_lens_settings`、`lens_updates` 和 `optimize_prompt` 使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这几个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
+- `api_status`、`open_lens_settings`、`lens_updates`、`lens_prompt` 和 `optimize_prompt` 使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这几个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
+- `lens_prompt` 仅接受 `status`、`save`、`reset` 三种操作。仅保存时传入 `prompt`。偏好和默认值只通过 `structuredContent` 返回，普通文本只说明读取或保存结果。
 - `api_status` 接受空对象 `{}`，只提供配置状态、地址、模型、是否有密钥、存储说明及 `editable: false`。不能返回密钥或修改设置。
 - `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。请求必须另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。
-- 本机智能面板通过同源 `POST /api/settings`、`POST /api/updates` 和 `POST /api/optimize` 访问[本机服务](../mcp/web.mjs)。服务检查主机、来源和每次启动生成的令牌。浏览器不直接请求外部模型。详细协议与安装目录见[实现方案](architecture.md)。
+- 本机智能面板通过同源 `POST /api/settings`、`POST /api/prompt`、`POST /api/updates` 和 `POST /api/optimize` 访问[本机服务](../mcp/web.mjs)。服务检查主机、来源和每次启动生成的令牌。浏览器不直接请求外部模型。详细协议与安装目录见[实现方案](architecture.md)。

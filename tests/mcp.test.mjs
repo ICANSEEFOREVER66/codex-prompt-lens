@@ -50,8 +50,12 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.equal(init.protocolVersion, '2025-06-18');
   assert.deepEqual(init.capabilities, { resources: {}, tools: {} });
   assert.deepEqual(ping, {});
-  assert.equal(list.tools.length, 5);
-  assert.equal(init.serverInfo.version, '2.7.3');
+  assert.equal(list.tools.length, 6);
+  const promptTool = list.tools.find(tool=>tool.name==='lens_prompt');
+  assert.deepEqual(promptTool._meta.ui.visibility, ['app']);
+  assert.equal(promptTool.annotations.openWorldHint,false);
+  assert.deepEqual(promptTool.inputSchema.properties.op.enum,['status','save','reset']);
+  assert.equal(init.serverInfo.version, '2.8.0');
   const tool = list.tools[0];
   assert.equal(tool.name, name);
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -123,7 +127,7 @@ test('MCP returns exactly the bundled HTML and minimal sandbox permissions', () 
     const [page] = response.result.contents;
     assert.equal(page.uri, uri);
     assert.equal(page.mimeType, 'text/html;profile=mcp-app');
-    assert.equal(page.text, html.replace('<html ', '<html data-lens-utilities="1" '));
+    assert.equal(page.text, html.replace('<html ', '<html data-lens-utilities="1" data-lens-prompt="1" '));
     assert.match(page.text, /<!doctype html>/i);
     assert.match(page.text, /<div id="updates" hidden>/, 'hide the banner even before its script runs');
     assert.deepEqual(page._meta.ui.permissions, { clipboardWrite: {} });
@@ -178,6 +182,7 @@ test('MCP recovers from malformed and oversized frames without polluting stdout'
 // exports a fake optimizer, so the tests need neither Codex nor credentials.
 const stub = `
   import { writeFileSync } from 'node:fs';
+  export function promptRequest() { throw Error('Unexpected settings access'); }
   export const inputSchema = { type: 'object', title: 'isolated stub',
     properties: {text:{}, direction:{}, custom:{}, strength:{}, previous:{}, feedback:{}} };
   export async function optimize(args, { signal }) {
@@ -501,6 +506,42 @@ test('MCP mock signal handler stops an in-flight request without leaking a stack
   client.send(request(1, 'tools/call', apiParams('terminate')));
   await client.end(false);
   client.assertAborted();
+});
+
+test('app prompt editor shares local preferences and rejects unexpected or invalid writes', async t => {
+  const folder = mkdtempSync(join(tmpdir(),'lens-prompt-'));
+  const file = join(folder,'prompt-lens','global-prompt.txt');
+  const child = spawn(process.execPath,[server],{windowsHide:true,env:{...process.env,CODEX_HOME:folder}});
+  const closed = once(child,'exit');
+  t.after(async()=>{ if(child.exitCode===null) child.kill(); await closed; rmSync(folder,{recursive:true,force:true}); });
+  const lines = createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  let id=0;
+  async function send(args) {
+    const msg=request(++id,'tools/call',{name:'lens_prompt',arguments:args});
+    child.stdin.write(JSON.stringify(msg)+'\n');
+    return JSON.parse((await lines.next()).value).result;
+  }
+  const initial = (await send({op:'status'})).structuredContent;
+  assert.equal(initial.prompt, initial.defaultPrompt);
+  assert.equal(initial.customized,false);
+  assert.ok(!existsSync(file));
+  const prompt='只优化表达。\n保留所有名称。';
+  const result=await send({op:'save',prompt});
+  assert.equal(result.structuredContent.prompt,prompt);
+  assert.equal(result.structuredContent.customized,true);
+  assert.ok(!result.content[0].text.includes(prompt));
+  for (const args of [{}, {op:'save'}, {op:'save',prompt:' '}, {op:'save',prompt:'a'.repeat(4001)},
+    {op:'save',prompt:'x',file:'other'}, {op:'status',prompt:'x'}, {op:'reset',prompt}, {op:'delete'}]) {
+    const response=await send(args);
+    assert.equal(response.isError,true);
+    assert.equal(response.structuredContent,undefined);
+    assert.equal(readFileSync(file,'utf8'),prompt);
+  }
+  assert.equal((await send({op:'status'})).structuredContent.prompt,prompt);
+  assert.deepEqual((await send({op:'reset'})).structuredContent,initial);
+  assert.ok(!existsSync(file));
+  child.stdin.end();
+  assert.equal((await closed)[0],0);
 });
 
 test('settings bridge returns only a reusable loopback URL and shuts down with the MCP process',async t=>{
