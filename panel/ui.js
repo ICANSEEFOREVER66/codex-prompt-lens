@@ -470,17 +470,13 @@
     }
   }
   const maxResult = 30000; // Same limit as the optimizer's previous-prompt field.
-  function payload() {
-    const value = resultText.value;
-    return $('skip').checked && !value.startsWith('直接执行：') ? '直接执行：\n' + value : value;
-  }
   function resultHint() {
     if (!resultText.value.trim()) return '请填写修改结果，或重新优化原文。';
     if (resultText.value.length > maxResult) return '内容超过 30000 字符，可复制全文或精简后再使用。';
     if (homePage) return '修改后复制到需要的对话。';
     if (framed && !hostReady) return '当前客户端不支持回填，请直接修改后复制。';
     if (!directDraft()) return '可直接修改。预填新会话会通过桌面链接传递文字，敏感内容请复制。';
-    if (lastInserted === payload()) return '已填入，请检查草稿后手动发送。';
+    if (lastInserted === resultText.value) return '已填入，请检查草稿后手动发送。';
     return lastInserted ? '已修改。再次填入将追加到现有草稿。' : '可直接修改，尚未发送。';
   }
   function updateTarget() {
@@ -490,11 +486,9 @@
     const shown = round > 0 && !job;
     const empty = !shown || !resultText.value.trim();
     const invalid = empty || resultText.value.length > maxResult;
-    const filled = shown && lastInserted !== null && lastInserted === payload();
+    const filled = shown && lastInserted !== null && lastInserted === resultText.value;
     const button = $('adopt');
     $('versionInfo').textContent = count(resultText.value);
-    $('skipLabel').hidden = !shown || unavailable;
-    $('skip').disabled = inserting;
     resultText.readOnly = inserting || !shown;
     updateOptimize();
     for (const el of [custom, $('modelBadge'), direction, strength, $('apiSettings'), $('apiShortcut'), $('promptSettings')]) {
@@ -562,13 +556,13 @@
     if (localFill) return fillLocal(text, status);
     if (!framed) return openDesktop(text, status);
     if (!hostReady) return;
-    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。「直接执行：」须位于整条消息开头才生效。旧客户端可能直接发送，版本不明请取消并复制。', () => append(text));
+    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。旧客户端可能直接发送，版本不明请取消并复制。', () => append(text));
   }
   function finishDraft(ticket, ok, message) {
     if (pending !== ticket) return;
     clearTimeout(ticket.timer);
     pending = null;
-    if (ok && ticket.note === $('resultMessage')) lastInserted = payload();
+    if (ok && ticket.note === $('resultMessage')) lastInserted = resultText.value;
     ticket.note.textContent = message;
     updateTarget();
   }
@@ -602,7 +596,7 @@
   }
   function insertResult(event) {
     if (!event.isTrusted || job || pending || !round || $('results').hidden || $('adopt').disabled) return;
-    const text = payload(), note = $('resultMessage');
+    const text = resultText.value, note = $('resultMessage');
     if (localFill) return fillLocal(text, note);
     if (hostReady) return append(text, note);
     if (!framed) openDesktop(text, note);
@@ -630,7 +624,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.0'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.1'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -661,7 +655,7 @@
   feedback.oninput = () => { $('refineNotice').textContent = ''; };
   $('deep').onclick = deep;
   $('adopt').onclick = insertResult;
-  resultText.oninput = $('skip').onchange = () => {
+  resultText.oninput = () => {
     $('resultMessage').textContent = resultHint();
     $('refineNotice').textContent = '';
     updateTarget();

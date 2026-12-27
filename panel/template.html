@@ -90,7 +90,6 @@
 <div class="after" id="editorFoot"><button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
 <div id="hint"><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd> 快速优化</div>
 <div id="resultFoot" hidden>
-<label class="check" id="skipLabel"><input id="skip" type="checkbox" checked>填入时加上「直接执行：」，跳过本次预览</label>
 <div class="meta"><span id="roundInfo"></span>
 <span id="timing" title="从点击到面板收到首段文字和全部结果的时间。整段返回时两者相同。" hidden></span></div>
 <div class="top resultFoot"><span id="resultMessage" role="status" aria-live="polite"></span>
@@ -198,7 +197,7 @@
 <details><summary>如何修改结果或停止生成？</summary>
 <p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。你设置的 API 会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
-<p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
+<p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。复制和填入都使用「修改后」框里的当前文字，不添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>
 <details><summary>「复制技能请求」有什么用？</summary>
 <p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会按你的授权调用已接入的 API。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>

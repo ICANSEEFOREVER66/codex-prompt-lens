@@ -5,9 +5,9 @@
 
 <p align="center"><strong>Prompt Lens · 用自己的 API 优化提示词，对照原文改好，再填入 Codex 草稿。</strong></p>
 
-<p align="center"><strong>v2.8.0 · 接入自己的 API</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
+<p align="center"><strong>v2.8.1 · 接入自己的 API</strong> · <a href="#在-codex-里打开面板">启用侧栏入口</a> · <a href="./docs/panel.md">面板说明</a></p>
 
-<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.0/codex-prompt-lens-v2.8.0.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.0/Prompt-Lens.html">接入指引</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.0/prompt-lens.skill">仅下载技能文件</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.8.0">更新说明与校验值</a></p>
+<p align="center"><a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.1/codex-prompt-lens-v2.8.1.zip"><strong>下载完整包 ZIP</strong></a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.1/Prompt-Lens.html">接入指引</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.1/prompt-lens.skill">仅下载技能文件</a> · <a href="https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/tag/v2.8.1">更新说明与校验值</a></p>
 
 Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会话面板。它帮你把任务目标、限制和输出要求写清楚。比如整理会议记录时强调「不要推测负责人」，修复代码时保留「不改现有接口」。**修改前** 保留原文，**修改后** 直接显示一份可编辑的提示词。你可以边对照边改，也可以继续提修改意见。
 
@@ -17,13 +17,13 @@ Prompt Lens 是可安装到 Codex 的第三方技能，配有独立面板和会�
 
 [![首次打开 Prompt Lens，按「接入你的 API」中的说明填写服务地址、模型与密钥](docs/onboarding.png)](docs/onboarding.png)
 
-**v2.8.0 的所有优化都由你接入的 API 完成。** 选择一个支持 OpenAI Chat Completions 的服务，准备接口地址、模型 ID 和对应密钥。可以用 DeepSeek，也可以接入本机兼容服务。费用和模型权限由你选择的服务商决定。
+**v2.8.1 的所有优化都由你接入的 API 完成。** 选择一个支持 OpenAI Chat Completions 的服务，准备接口地址、模型 ID 和对应密钥。可以用 DeepSeek，也可以接入本机兼容服务。费用和模型权限由你选择的服务商决定。
 
 [安装面板](#安装面板) · [配置和更换模型](#配置和更换模型) · [优化一条需求](#优化一条需求) · [聊天技能](#在聊天中调用) · [全局提示词](#编辑全局提示词) · [一键更新](#检查与安装更新)
 
 ### 安装面板
 
-1. 下载并解压 [v2.8.0 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.0/codex-prompt-lens-v2.8.0.zip)，准备 [Node.js](https://nodejs.org/) 18.18 或更高版本和 Codex CLI。无需运行 `npm install`。
+1. 下载并解压 [v2.8.1 完整包](https://github.com/ICANSEEFOREVER66/codex-prompt-lens/releases/download/v2.8.1/codex-prompt-lens-v2.8.1.zip)，准备 [Node.js](https://nodejs.org/) 18.18 或更高版本和 Codex CLI。无需运行 `npm install`。
 2. Windows 双击 `Prompt-Lens.cmd`。先选 `5` 注册会话面板，初次安装聊天技能选 `2`。需要左侧入口可再选 `11`。其他平台或已有安装的用户可改用下方命令。
 3. 重启 Codex，在支持 MCP Apps 的客户端从会话面板打开 Prompt Lens。没有看到入口时，试试在新会话发送 `$prompt-lens 打开面板`。[其他打开方式](#在-codex-里打开面板)
 
@@ -188,7 +188,7 @@ node panel-setup.mjs status
 从 v2.6.0 开始，本机智能面板和支持工具调用的 Codex 会话面板会在打开及运行期间检查正式发布版本，通常每 6 小时复查一次。发现可安装的新版本时，面板内会出现提醒。点 **一键更新** 后再重启 Codex 或重新启动本机智能面板。在 **使用说明** 里可以关闭 **自动检查**，需要时点 **检查更新**。关闭面板后没有常驻推送服务。
 
 - **安装范围**　用完整包安装的聊天技能和已注册的会话面板可一起更新。只安装了其中一个，就只更新该组件。更新保留 API 配置、全局提示词、方向、触发模式和侧栏设置。启动脚本会优先加载已安装且校验通过的更新版本。
-- **从 v2.6.0 升级**　可直接在面板里更新。若你使用主动模式，请再下载 v2.8.0 完整包，在新目录执行一次 `node setup.mjs install`。在线更新保留用户级指令，这一步会刷新其中的 API 授权规则并沿用原模式。
+- **从 v2.6.0 升级**　可直接在面板里更新。若你使用主动模式，请再下载 v2.8.1 完整包，在新目录执行一次 `node setup.mjs install`。在线更新保留用户级指令，这一步会刷新其中的 API 授权规则并沿用原模式。
 - **从 v2.5.0 或更早版本升级**　首次下载新版完整包，在新目录运行 `node setup.mjs install` 和 `node panel-setup.mjs install`，再重新打开 Codex。只需要其中一个组件时，运行对应的命令即可。
 - **未安装或无可用的更新包**　请重新下载完整包。单独打开的 HTML、手动复制的 Skill 和解压目录不会被在线更新覆盖。升级失败可查看[排查说明](docs/panel.md#检查与安装更新)。
 
@@ -198,9 +198,9 @@ node panel-setup.mjs status
 
 在不支持当前草稿的本机智能面板中，可以通过桌面链接预填一个新的 Codex 会话。文字较长或包含敏感信息时请用 **复制**。当前会话回填需要支持该功能的客户端，或在 Windows 的 Codex 右侧内置浏览器打开本机面板。
 
-**为什么回填的草稿开头有「直接执行：」？**
+**填入对话框时会加前缀吗？**
 
-它让主动模式跳过本次预览，避免重复优化。取消勾选结果框下方的「填入时加上『直接执行：』」即可省略前缀。若草稿中已有文字，发送前请检查前缀的位置和内容。直接复制不会添加前缀。
+不会。复制、填入和预填新会话都使用「修改后」框里的当前文字。你手动修改的内容和换行也会保留。
 
 **打开网页后为什么不能设置 API？**
 

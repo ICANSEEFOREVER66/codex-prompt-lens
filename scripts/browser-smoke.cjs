@@ -61,7 +61,7 @@ async function checkSingle(view, directDraft = false) {
   assert.equal((await button.textContent()).trim(), directDraft || framed ? '填入对话框' : '预填新会话');
   const copy = view.locator('#resultActions #copyResult');
   assert.ok(await copy.isVisible() && await copy.isEnabled());
-  assert.equal(await view.locator('#skip').isVisible(), supported);
+  assert.equal(await view.locator('#skip,#skipLabel').count(), 0);
   assert.ok(await view.locator('.textSlot #results textarea#prompt').isEditable());
   assert.ok(await view.locator('#nextRound').isVisible());
   assert.ok(await view.locator('#feedback').isEditable());
@@ -302,7 +302,7 @@ async function checkLoopback(browser) {
     automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
     async check({force}){
       actions.push(force?'check':'poll');
-      return {current:'2.8.0',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+      return {current:'2.8.1',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
     },
     async install({version}){
       actions.push(version);
@@ -402,7 +402,7 @@ async function simulatedHost(browser, {
         if (params.name==='lens_updates') {
           window.updateCalls ??= [];
           window.updateCalls.push(params.arguments);
-          return respond({structuredContent:{current:'2.8.0',auto:true}});
+          return respond({structuredContent:{current:'2.8.1',auto:true}});
         }
         if (params.name==='open_lens_settings') {
           window.triedSettings = true;
@@ -472,7 +472,6 @@ async function checkDraftInsertion(browser, edit) {
   if (edit) {
     prompt += '\n按原有顺序。';
     await view.locator('#prompt').fill(prompt);
-    await view.locator('#skip').uncheck();
     await click('#adopt');
     await page.waitForFunction(() => window.received.length > 0);
     assert.equal(await view.locator('dialog[open]').count(), 0);
@@ -481,7 +480,6 @@ async function checkDraftInsertion(browser, edit) {
     await page.waitForFunction(() => window.received.length > 0);
     assert.equal(await view.locator('dialog[open]').count(), 0);
     assert.ok(!await view.locator('#prompt').isEditable());
-    assert.ok(await view.locator('#skip').isDisabled());
     assert.ok(await view.locator('#optimize').isDisabled());
     assert.ok(await view.locator('#clearResult').isDisabled());
     // Hold the response while repeating the gesture, even if the first click disabled the button.
@@ -500,7 +498,7 @@ async function checkDraftInsertion(browser, edit) {
   assert.equal(received.length, 1, edit ? 'only confirmed edits may be inserted' : 'rapid clicks must produce only one draft request');
   assert.equal(received[0].role, 'user');
   assert.deepEqual(received[0]._meta['openai/message'], {target:'active', send:false});
-  assert.deepEqual(received[0].content, [{type:'text', text:edit ? prompt : '直接执行：\n' + prompt}]);
+  assert.deepEqual(received[0].content, [{type:'text', text:prompt}]);
   assert.equal(await page.evaluate(() => window.calls.length), 1);
   await page.close();
 }
@@ -519,7 +517,6 @@ async function checkGlobalHome(browser) {
   assert.ok(await view.locator('#prompt').isEditable());
   assert.ok(await view.locator('#copyResult').isVisible());
   assert.ok(await view.locator('#adopt').isHidden());
-  assert.ok(await view.locator('#skip').isHidden());
   assert.ok(await view.locator('#optimize').isEnabled());
   assert.deepEqual(await page.evaluate(() => window.received),[]);
   await click('#clear');

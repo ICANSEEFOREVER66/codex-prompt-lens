@@ -415,14 +415,13 @@ async function checkConnectionButton(page, store, probe) {
     const due = Date.now()+2500;
     while (!latest && Date.now()<due) await new Promise(resolve=>setTimeout(resolve,10));
     assert.equal(fills.length,2);
-    assert.equal(fills[1],'直接执行：\n'+resultText);
+    assert.equal(fills[1],resultText);
     latest('ok');
     await page.waitForFunction(() => document.getElementById('adopt').textContent==='已填入');
     assert.equal(await page.locator('dialog[open]').count(),0);
     assert.ok(await page.isDisabled('#adopt'));
     await page.fill('#prompt','已编辑');
     assert.ok(await page.isEnabled('#adopt'));
-    await page.uncheck('#skip');
     outcome='ok';
     await page.click('#adopt');
     await page.waitForFunction(()=>document.getElementById('resultMessage').textContent.includes('尚未发送'));

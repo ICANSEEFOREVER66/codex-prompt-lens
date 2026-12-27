@@ -116,8 +116,6 @@ textarea{resize:vertical;line-height:1.9;display:block;width:100%;min-width:0;bo
 #busy.streaming{display:block}
 #busy.streaming .waiting{display:none}
 #streamText{height:100%}
-#skipLabel{margin:12px 2px 0;color:var(--muted);cursor:pointer;line-height:1.5}
-#skipLabel input{margin:0 3px 0 0;flex:none}
 #streamText:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 #streamText::after{content:"";display:inline-block;height:1em;width:2px;background:var(--green);margin-left:3px;vertical-align:-2px}
 .orbit{display:grid;place-items:center;position:relative;width:44px;height:44px;color:var(--green)}
@@ -536,7 +534,6 @@ dialog .bar button{white-space:nowrap}
 <div class="after" id="editorFoot"><button class="plain" id="deep"><svg aria-hidden="true"><use href="#copy"/></svg>复制技能请求</button></div>
 <div id="hint"><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd> 快速优化</div>
 <div id="resultFoot" hidden>
-<label class="check" id="skipLabel"><input id="skip" type="checkbox" checked>填入时加上「直接执行：」，跳过本次预览</label>
 <div class="meta"><span id="roundInfo"></span>
 <span id="timing" title="从点击到面板收到首段文字和全部结果的时间。整段返回时两者相同。" hidden></span></div>
 <div class="top resultFoot"><span id="resultMessage" role="status" aria-live="polite"></span>
@@ -644,7 +641,7 @@ dialog .bar button{white-space:nowrap}
 <details><summary>如何修改结果或停止生成？</summary>
 <p>「一键优化」始终以「修改前」里的文字为准，从第 1 轮开始。使用自定义 API 时，还可以在结果下方写下反馈，例如“再精简一些”，点「继续优化」。你设置的 API 会收到原始需求、偏好、上一版结果和反馈。生成中点「取消生成」或按 Esc 会保留本次输入。按反馈修订时取消，还会保留上一版和反馈。</p></details>
 <details><summary>如何填回当前对话框？</summary>
-<p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。可以直接修改文字，也可以取消勾选「直接执行：」前缀。复制不会添加前缀。</p>
+<p>在兼容的 Codex 会话面板里点「填入对话框」，检查草稿后自行发送。复制和填入都使用「修改后」框里的当前文字，不添加前缀。</p>
 <p>Windows 本机网页需要在 Codex 当前会话右侧打开，并保持左侧输入框可见。无法定位输入框时，点「复制」后自行粘贴。复制会写入系统剪贴板，面板不主动保存草稿。</p></details>
 <details><summary>「复制技能请求」有什么用？</summary>
 <p>在已安装 Prompt Lens 技能的 Codex 会话中粘贴并发送这条请求，技能会按你的授权调用已接入的 API。你也可以在新消息开头输入 <code>$prompt-lens</code> 手动调用。</p></details>
@@ -1279,17 +1276,13 @@ dialog .bar button{white-space:nowrap}
     }
   }
   const maxResult = 30000; // Same limit as the optimizer's previous-prompt field.
-  function payload() {
-    const value = resultText.value;
-    return $('skip').checked && !value.startsWith('直接执行：') ? '直接执行：\n' + value : value;
-  }
   function resultHint() {
     if (!resultText.value.trim()) return '请填写修改结果，或重新优化原文。';
     if (resultText.value.length > maxResult) return '内容超过 30000 字符，可复制全文或精简后再使用。';
     if (homePage) return '修改后复制到需要的对话。';
     if (framed && !hostReady) return '当前客户端不支持回填，请直接修改后复制。';
     if (!directDraft()) return '可直接修改。预填新会话会通过桌面链接传递文字，敏感内容请复制。';
-    if (lastInserted === payload()) return '已填入，请检查草稿后手动发送。';
+    if (lastInserted === resultText.value) return '已填入，请检查草稿后手动发送。';
     return lastInserted ? '已修改。再次填入将追加到现有草稿。' : '可直接修改，尚未发送。';
   }
   function updateTarget() {
@@ -1299,11 +1292,9 @@ dialog .bar button{white-space:nowrap}
     const shown = round > 0 && !job;
     const empty = !shown || !resultText.value.trim();
     const invalid = empty || resultText.value.length > maxResult;
-    const filled = shown && lastInserted !== null && lastInserted === payload();
+    const filled = shown && lastInserted !== null && lastInserted === resultText.value;
     const button = $('adopt');
     $('versionInfo').textContent = count(resultText.value);
-    $('skipLabel').hidden = !shown || unavailable;
-    $('skip').disabled = inserting;
     resultText.readOnly = inserting || !shown;
     updateOptimize();
     for (const el of [custom, $('modelBadge'), direction, strength, $('apiSettings'), $('apiShortcut'), $('promptSettings')]) {
@@ -1371,13 +1362,13 @@ dialog .bar button{white-space:nowrap}
     if (localFill) return fillLocal(text, status);
     if (!framed) return openDesktop(text, status);
     if (!hostReady) return;
-    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。「直接执行：」须位于整条消息开头才生效。旧客户端可能直接发送，版本不明请取消并复制。', () => append(text));
+    confirmAction('追加到当前草稿？', '内容将接在现有文字之后。旧客户端可能直接发送，版本不明请取消并复制。', () => append(text));
   }
   function finishDraft(ticket, ok, message) {
     if (pending !== ticket) return;
     clearTimeout(ticket.timer);
     pending = null;
-    if (ok && ticket.note === $('resultMessage')) lastInserted = payload();
+    if (ok && ticket.note === $('resultMessage')) lastInserted = resultText.value;
     ticket.note.textContent = message;
     updateTarget();
   }
@@ -1411,7 +1402,7 @@ dialog .bar button{white-space:nowrap}
   }
   function insertResult(event) {
     if (!event.isTrusted || job || pending || !round || $('results').hidden || $('adopt').disabled) return;
-    const text = payload(), note = $('resultMessage');
+    const text = resultText.value, note = $('resultMessage');
     if (localFill) return fillLocal(text, note);
     if (hostReady) return append(text, note);
     if (!framed) openDesktop(text, note);
@@ -1439,7 +1430,7 @@ dialog .bar button{white-space:nowrap}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.0'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.1'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -1470,7 +1461,7 @@ dialog .bar button{white-space:nowrap}
   feedback.oninput = () => { $('refineNotice').textContent = ''; };
   $('deep').onclick = deep;
   $('adopt').onclick = insertResult;
-  resultText.oninput = $('skip').onchange = () => {
+  resultText.oninput = () => {
     $('resultMessage').textContent = resultHint();
     $('refineNotice').textContent = '';
     updateTarget();

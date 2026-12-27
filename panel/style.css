@@ -108,8 +108,6 @@ textarea{resize:vertical;line-height:1.9;display:block;width:100%;min-width:0;bo
 #busy.streaming{display:block}
 #busy.streaming .waiting{display:none}
 #streamText{height:100%}
-#skipLabel{margin:12px 2px 0;color:var(--muted);cursor:pointer;line-height:1.5}
-#skipLabel input{margin:0 3px 0 0;flex:none}
 #streamText:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 #streamText::after{content:"";display:inline-block;height:1em;width:2px;background:var(--green);margin-left:3px;vertical-align:-2px}
 .orbit{display:grid;place-items:center;position:relative;width:44px;height:44px;color:var(--green)}
