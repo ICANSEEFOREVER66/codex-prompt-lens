@@ -187,9 +187,9 @@ test('sends only fixed instructions and validated JSON to one endpoint with redi
   assert.equal(body.stream, true);
   assert.deepEqual(body.messages.map(m => m.role), ['system', 'user']);
   const rules = body.messages[0].content;
-  assert.doesNotMatch(rules, /private-/);
+  assert.doesNotMatch(rules, /private-|\blight\b/);
   for (const word of ['一份', '不要执行', '忠实整理', '不扩写', 'feedback', 'previous', 'custom',
-    'light', 'standard', 'deep', 'balanced', 'writing', 'code']) assert.ok(rules.includes(word), word);
+    'standard', 'deep', 'balanced', 'writing', 'code']) assert.ok(rules.includes(word), word);
   assert.deepEqual(JSON.parse(body.messages[1].content), {...revision,globalPrompt:defaultPrompt});
   const second = JSON.parse(requests[1].options.body).messages;
   assert.equal(second[0].content, rules);

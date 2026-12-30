@@ -125,17 +125,16 @@ const directionNotes = {
   custom: '按 custom 指定的侧重点优化措辞与组织方式，不能改变事实或任务权限。'
 };
 const strengthNotes = {
-  light: '轻度，仅修正表达和歧义，尽量保留原句与顺序。',
   standard: '标准，精简并理顺层次，把已有约束表达清楚。',
   deep: '深度，分析目标、关系、遗漏的指代和冲突，重构成可直接使用的任务说明。只保留有依据的条件。'
 };
 const textField = maxLength => ({ type: 'string', minLength: 1, maxLength });
 export const inputSchema = {
-  type: 'object', additionalProperties:false, required:['text','direction','strength'],
+  type: 'object', additionalProperties:false, required:['text','direction'],
   properties: {
     text: textField(20000),
     direction:{ type:'string', enum:Object.keys(directionNotes) },
-    strength:{ type:'string', enum:Object.keys(strengthNotes) },
+    strength:{ type:'string', enum:Object.keys(strengthNotes), default:'deep' },
     custom:{type:'string', maxLength:1500},
     previous:textField(30000), feedback:textField(3000)
   }
@@ -146,10 +145,10 @@ const string = (s, size) => typeof s === 'string' && !!s.trim() && s.length <= s
 export function validateInput(input) {
   if (!plain(input) || Object.keys(input).some(k=>!Object.hasOwn(inputSchema.properties,k)))
     throw issue('请求字段不符合面板格式，请重新打开面板。');
-  const { text, direction, strength, custom='', previous, feedback } = input;
+  const { text, direction, strength=inputSchema.properties.strength.default, custom='', previous, feedback } = input;
   if (!string(text,20000)) throw issue('请输入原始需求，单次最多 20000 个字符。');
   if (typeof direction !== 'string' || !Object.hasOwn(directionNotes,direction) ||
-      typeof strength !== 'string' || !Object.hasOwn(strengthNotes,strength)) throw issue('请选择正确的方向和强度。');
+      typeof strength !== 'string' || !Object.hasOwn(strengthNotes,strength)) throw issue('请检查优化方向，并选择「标准」或「深度」强度。若仍显示旧选项，请重新打开面板。');
   if (typeof custom !== 'string' || custom.length > 1500 || (direction === 'custom' && !string(custom,1500)))
     throw issue('自定义方向需要 1 至 1500 个字符。');
   const data = { text, direction, strength };

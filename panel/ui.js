@@ -624,7 +624,7 @@
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.1'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.2'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -665,7 +665,7 @@
   $('openBtn').onclick = openDraft;
   $('info').onclick = () => {
     const about = $('about');
-    $('helpEngine').textContent = '第一次可以保留「智能识别」和「标准」强度。';
+    $('helpEngine').textContent = '默认使用「智能识别」和「深度」。只想精简措辞、理顺层次时，可选「标准」。';
     $('helpResult').textContent = directDraft()
       ? '在「修改后」框里直接修改结果，点「填入对话框」写入当前草稿，检查后手动发送。也可以只复制文字。'
       : '在「修改后」框里直接修改结果，点「复制」后粘贴到目标对话框。';

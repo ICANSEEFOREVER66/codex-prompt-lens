@@ -6,7 +6,7 @@ import { directOptimize, testConnection } from '../mcp/direct.mjs';
 const host = 'https://api.deepseek.com';
 const endpoint = host + '/chat/completions';
 const config = { endpoint, model: 'deepseek-flash', key: 'test-only' };
-const draft = { text: '整理原话', direction: 'auto', strength: 'light', custom: '' };
+const draft = { text: '整理原话', direction: 'auto', strength: 'deep', custom: '' };
 const promptStore = {status: () => ({prompt:'测试规则'})};
 const proxy = 'http://127.0.0.1:8123';
 const fail = async () => { throw Error('unexpected route'); };

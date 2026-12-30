@@ -1,4 +1,4 @@
-# Prompt Lens 2.8.1 实现方案与项目结构
+# Prompt Lens 2.8.2 实现方案与项目结构
 
 ## 1. 设计和工具来源
 
@@ -93,7 +93,7 @@ flowchart TD
 
 普通任务中，用户若主动明确要求依据最初需求执行，技能遵照该要求办理。仅优化时始终只交付提示词，若改口要求执行则先澄清意图。用户明确要求直接交付最终提示词且不要菜单时，交付这一份文本后结束。
 
-技能偏好存放在 `~/.agents/skills/prompt-lens/preferences.json`。用 `node setup.mjs set --custom "保留课堂问答，只整理原文层次"` 可保存自定义方向。优先使用本轮明确方向，其次用已保存偏好，最后回退到 `balanced`。表达偏好不能改变原任务和权限。面板的方向与强度独立于技能默认值。
+技能偏好存放在 `~/.agents/skills/prompt-lens/preferences.json`。用 `node setup.mjs set --custom "保留课堂问答，只整理原文层次"` 可保存自定义方向。优先使用本轮明确方向，其次用已保存偏好，最后回退到 `balanced`。表达偏好不能改变原任务和权限。面板和聊天技能均默认使用深度优化，面板中的选择不会更改技能偏好。
 
 ### 全局优化偏好
 
@@ -118,14 +118,14 @@ flowchart TD
 
 ### 模型请求
 
-自定义 API 通过 [validateInput](../mcp/optimizer.mjs) 校验参数。初次请求必须给出 `text`、`direction`、`strength`。长度按 UTF-16 码元计。
+自定义 API 通过 [validateInput](../mcp/optimizer.mjs) 校验参数。初次请求必须给出 `text` 和 `direction`，`strength` 可省略。长度按 UTF-16 码元计。
 
 | 字段 | 含义与约束 |
 | --- | --- |
 | `text` | 一键优化取「修改前」当前文字作为新原文，继续优化沿用本条需求的原文。最多 20,000 |
 | `direction` | 面板默认 `auto`，也可选 `balanced`、`code`、`writing`、`faithful`、`custom` |
 | `custom` | 选 `custom` 时必填，最多 1,500 |
-| `strength` | `light` 轻度、`standard` 标准或 `deep` 深度，面板默认标准 |
+| `strength` | `standard` 标准或 `deep` 深度，默认 `deep` |
 | `previous` | 上轮定向版全文字符串，最多 30,000。继续优化时与 `feedback` 成对提交 |
 | `feedback` | 本轮修改要求，最多 3,000 |
 | `engine`、`apiEndpoint`、`apiModel` | HTTP 与 MCP 模型请求均须同时提交 `"api"`、已保存的完整地址和模型 ID |
@@ -168,7 +168,7 @@ Windows 将配置单独写入 `$CODEX_HOME/prompt-lens/custom-api.json`。地址
   "apiModel": "deepseek-flash",
   "text": "整理会议记录，只保留已经确定的待办事项。",
   "direction": "faithful",
-  "strength": "standard"
+  "strength": "deep"
 }
 ```
 

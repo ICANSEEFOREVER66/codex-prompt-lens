@@ -105,12 +105,12 @@ test('explicit skill API command checks the saved endpoint and sends the draft w
     const child=spawn(process.execPath,[cli],{windowsHide:true,env:{...process.env,CODEX_HOME:home}});
     const data=[];
     child.stdout.on('data',chunk=>data.push(chunk));
-    child.stdin.end(JSON.stringify({apiEndpoint,apiModel:model,text:'归纳结论',direction:'balanced',strength:'light'}));
+    child.stdin.end(JSON.stringify({apiEndpoint,apiModel:model,text:'归纳结论',direction:'balanced'}));
     const [code]=await once(child,'close');
     return {code,text:Buffer.concat(data).toString().trim()};
   }
   assert.equal((await run(endpoint+'/wrong')).code,1);
   assert.deepEqual(await run(endpoint),{code:0,text:'按顺序归纳结论。'});
   assert.equal(reqs.length,1);
-  assert.deepEqual(JSON.parse(reqs[0].messages[1].content),{text:'归纳结论',direction:'balanced',strength:'light',globalPrompt});
+  assert.deepEqual(JSON.parse(reqs[0].messages[1].content),{text:'归纳结论',direction:'balanced',strength:'deep',globalPrompt});
 });

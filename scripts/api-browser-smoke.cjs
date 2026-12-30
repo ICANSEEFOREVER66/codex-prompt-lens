@@ -100,7 +100,7 @@ async function run(page, app, stub, store) {
     assert.match(await text('#busyFirst'), /首字/);
     assert.match(await text('#modelName'), /another-model/);
     assert.equal(await value('#direction'), 'faithful');
-    assert.equal(await value('#strength'), 'light');
+    assert.equal(await value('#strength'), 'standard');
     await fits(page, revising ? 'live revision' : 'live stream');
   };
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
@@ -160,7 +160,8 @@ async function run(page, app, stub, store) {
   await fits(page, 'editor');
   await page.fill('#original', original);
   await page.selectOption('#direction', 'faithful');
-  await page.selectOption('#strength', 'light');
+  assert.equal(await value('#strength'), 'deep');
+  await page.selectOption('#strength', 'standard');
   await click('#optimize');
   await stream();
   const initial = stub.calls[0];
@@ -171,7 +172,7 @@ async function run(page, app, stub, store) {
   assert.equal(initial.stream, true);
   assert.equal(initial.input.text, original);
   assert.equal(initial.input.direction, 'faithful');
-  assert.equal(initial.input.strength, 'light');
+  assert.equal(initial.input.strength, 'standard');
   await click('#stop');
   await disconnected(initial);
   await checkEditor(page);

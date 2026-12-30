@@ -160,7 +160,9 @@ async function compareScenarios(page,url) {
   await checkEditor(page);
   assert.ok(await page.locator('#onboarding').isHidden());
   assert.equal(await page.inputValue('#direction'), 'auto');
-  assert.equal(await page.inputValue('#strength'), 'standard');
+  assert.equal(await page.inputValue('#strength'), 'deep');
+  assert.deepEqual(await page.locator('#strength option').evaluateAll(options =>
+    options.map(o => [o.value, o.textContent])), [['standard', '标准'], ['deep', '深度']]);
   await page.click('#optimize');
   assert.match(await page.textContent('#notice'), /输入/);
   await page.click('#sample');
@@ -276,7 +278,7 @@ async function compareScenarios(page,url) {
   await page.fill('#original', task);
   await page.setViewportSize({width:940,height:780});
   await page.click('#deep');
-  assert.equal(await page.inputValue('#draft'), '$prompt-lens\n方向=仅输出原有内容\n强度=标准\n' + task);
+  assert.equal(await page.inputValue('#draft'), '$prompt-lens\n方向=仅输出原有内容\n强度=深度\n' + task);
   await page.fill('#draft', '长'.repeat(500));
   await page.click('#openBtn');
   assert.match(await page.textContent('#status'), /较长/);
@@ -302,7 +304,7 @@ async function checkLoopback(browser) {
     automatic(enabled){ if(typeof enabled==='boolean') auto=enabled; return auto; },
     async check({force}){
       actions.push(force?'check':'poll');
-      return {current:'2.8.1',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
+      return {current:'2.8.2',latest:'9.0.0',canInstall:true,available:true,message:'9.0.0 可用'};
     },
     async install({version}){
       actions.push(version);
@@ -402,7 +404,7 @@ async function simulatedHost(browser, {
         if (params.name==='lens_updates') {
           window.updateCalls ??= [];
           window.updateCalls.push(params.arguments);
-          return respond({structuredContent:{current:'2.8.1',auto:true}});
+          return respond({structuredContent:{current:'2.8.2',auto:true}});
         }
         if (params.name==='open_lens_settings') {
           window.triedSettings = true;
@@ -615,11 +617,11 @@ async function checkApiHost(browser) {
   const next = '给产品写一段简介。';
   await view.locator('#feedback').fill('旧反馈');
   await view.locator('#original').fill(next);
-  await view.locator('#strength').selectOption('light');
+  await view.locator('#strength').selectOption('standard');
   await view.locator('#direction').selectOption('writing');
   await click('#optimize');
   const second = await getCall(1);
-  assert.deepEqual(second.arguments, {...call.arguments, text:next, strength:'light', direction:'writing'});
+  assert.deepEqual(second.arguments, {...call.arguments, text:next, strength:'standard', direction:'writing'});
   await click('#stop');
   await cancelled(second);
   await checkEditor(view);
@@ -669,7 +671,7 @@ async function checkAI(browser) {
   assert.equal(await input('#original'), task);
   assert.match(await text('#modelName'), /deepseek-flash/);
   assert.equal(await input('#direction'), 'auto');
-  assert.equal(await input('#strength'), 'standard');
+  assert.equal(await input('#strength'), 'deep');
   assert.ok(await view.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await page.evaluate(() => window.calls.length), 0);
   const positions = () => view.locator('.editor').evaluate(editor => {
@@ -685,7 +687,7 @@ async function checkAI(browser) {
   assert.deepEqual(await positions(), initialLayout, 'options moved during generation');
   assert.equal(aborted.arguments.text, task);
   assert.equal(aborted.arguments.direction, 'auto');
-  assert.equal(aborted.arguments.strength, 'standard');
+  assert.equal(aborted.arguments.strength, 'deep');
   await click('#stop');
   await cancelled(aborted);
   await checkEditor(view);
@@ -753,14 +755,14 @@ async function checkAI(browser) {
   assert.equal(await input('#original'), task);
   assert.equal(await input('#strength'), 'deep');
 
-  await view.locator('#strength').selectOption('light');
+  await view.locator('#strength').selectOption('standard');
   await view.locator('#direction').selectOption('custom');
   await fill('#custom', '保留技术名词');
   await click('#optimize');
   const failed = await getCall(5);
   assert.equal(failed.arguments.direction, 'custom');
   assert.equal(failed.arguments.custom, '保留技术名词');
-  assert.equal(failed.arguments.strength, 'light');
+  assert.equal(failed.arguments.strength, 'standard');
   assert.equal(failed.arguments.previous, undefined);
   await fail(failed);
   await visible('#noticeBox');

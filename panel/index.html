@@ -497,7 +497,7 @@ dialog .bar button{white-space:nowrap}
 <label class="select">优化方向
 <select id="direction"><option value="auto">智能识别</option><option value="balanced">通用</option><option value="code">编程开发</option><option value="writing">写作表达</option><option value="faithful">忠实整理</option><option value="custom">自定义</option></select></label>
 <label class="select" id="strengthField">优化强度
-<select id="strength"><option value="light">轻度</option><option value="standard" selected>标准</option><option value="deep">深度</option></select></label>
+<select id="strength" autocomplete="off"><option value="standard">标准</option><option value="deep" selected>深度</option></select></label>
 <div class="runActions">
 <button class="primary" id="optimize" title="按「修改前」的原文优化（Ctrl / ⌘ + Enter）" aria-keyshortcuts="Control+Enter Meta+Enter"><svg aria-hidden="true"><use href="#spark"/></svg>一键优化</button>
 <button class="choice" id="stop" aria-keyshortcuts="Escape" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" stroke="none" fill="currentColor"/></svg>取消生成</button>
@@ -1430,7 +1430,7 @@ dialog .bar button{white-space:nowrap}
       }
     });
     post({id:1, method:'ui/initialize', params:{
-      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.1'},
+      protocolVersion:'2026-01-26', appInfo:{name:'prompt-lens',version:'2.8.2'},
       appCapabilities:{availableDisplayModes:['inline','fullscreen']}
     }});
   }
@@ -1471,7 +1471,7 @@ dialog .bar button{white-space:nowrap}
   $('openBtn').onclick = openDraft;
   $('info').onclick = () => {
     const about = $('about');
-    $('helpEngine').textContent = '第一次可以保留「智能识别」和「标准」强度。';
+    $('helpEngine').textContent = '默认使用「智能识别」和「深度」。只想精简措辞、理顺层次时，可选「标准」。';
     $('helpResult').textContent = directDraft()
       ? '在「修改后」框里直接修改结果，点「填入对话框」写入当前草稿，检查后手动发送。也可以只复制文字。'
       : '在「修改后」框里直接修改结果，点「复制」后粘贴到目标对话框。';

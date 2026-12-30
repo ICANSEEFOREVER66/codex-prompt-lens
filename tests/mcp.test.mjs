@@ -55,7 +55,7 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.deepEqual(promptTool._meta.ui.visibility, ['app']);
   assert.equal(promptTool.annotations.openWorldHint,false);
   assert.deepEqual(promptTool.inputSchema.properties.op.enum,['status','save','reset']);
-  assert.equal(init.serverInfo.version, '2.8.1');
+  assert.equal(init.serverInfo.version, '2.8.2');
   const tool = list.tools[0];
   assert.equal(tool.name, name);
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -69,6 +69,9 @@ test('MCP legacy handshake, notifications, tool discovery and empty arguments', 
   assert.equal(optimization.annotations.openWorldHint, true);
   assert.equal(optimization.annotations.idempotentHint, false);
   assert.equal(optimization.inputSchema.type, 'object');
+  assert.deepEqual(optimization.inputSchema.properties.strength.enum, ['standard', 'deep']);
+  assert.equal(optimization.inputSchema.properties.strength.default, 'deep');
+  assert.ok(!optimization.inputSchema.required.includes('strength'));
   assert.equal(optimization.inputSchema.properties.previous.type, 'string');
   assert.match(optimization.description, /自定义 API/);
   for (const field of ['text', 'direction', 'custom', 'strength', 'previous', 'feedback', 'apiEndpoint', 'apiModel']) {

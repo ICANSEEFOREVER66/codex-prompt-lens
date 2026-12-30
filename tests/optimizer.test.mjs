@@ -28,17 +28,25 @@ const cleanError = (expected = /\S/) => error => {
 
 test('schema and validation accept exact limits and drop irrelevant custom preferences', () => {
   const max = {
-    text: '课'.repeat(20000), direction: 'custom', strength: 'light', custom: '方'.repeat(1500),
+    text: '课'.repeat(20000), direction: 'custom', strength: 'deep', custom: '方'.repeat(1500),
     previous: '甲'.repeat(30000), feedback: '留'.repeat(3000)
   };
   assert.deepEqual(validateInput(max), max);
   assert.deepEqual(validateInput({ ...draft, custom: 'unused' }), draft);
   assert.equal(inputSchema.additionalProperties, false);
-  assert.deepEqual(inputSchema.required.slice().sort(), ['direction', 'strength', 'text']);
+  assert.deepEqual(inputSchema.required.slice().sort(), ['direction', 'text']);
   assert.deepEqual(inputSchema.properties.previous, { type: 'string', minLength: 1, maxLength: 30000 });
   for (const [name, { maxLength }] of Object.entries(inputSchema.properties)) {
     if (maxLength) assert.equal(max[name].length, maxLength);
   }
+});
+
+test('strength defaults to deep and rejects retired values before sending', () => {
+  assert.deepEqual(inputSchema.properties.strength.enum, ['standard', 'deep']);
+  assert.equal(inputSchema.properties.strength.default, 'deep');
+  assert.equal(validateInput({ text: draft.text, direction: draft.direction }).strength, 'deep');
+  assert.equal(validateInput(draft).strength, 'standard');
+  assert.throws(() => validateInput({ ...draft, strength: 'light' }), cleanError(/标准.*深度/));
 });
 
 test('invalid inputs and incomplete revisions fail validation before any API call', () => {

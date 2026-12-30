@@ -12,7 +12,7 @@ const system = [
   preferenceRule,
   '按 direction 优化。auto 自动判断最合适的方向。balanced 理清目标、材料、约束和交付物。code 区分现状与期望，保留环境、复现步骤、接口和验收要求。writing 按已有的读者、用途、文体、语气和篇幅组织表达。',
   'faithful 忠实整理。纯文本还原、口述和课堂讲稿优先保留原话与问答，只按要求校字、断句、理顺语序、分段和排版，不扩写或添加说明、提醒。custom 按 custom 指定的侧重点调整表达，不改变事实或权限。',
-  '按 strength 控制幅度。light 尽量保留句式和顺序，修正措辞。standard 精简并理顺层次，使约束清楚。deep 根据已有信息重组目标、依赖和边界，避免无故加长。'
+  '按 strength 控制幅度。standard 精简并理顺层次，使约束清楚。deep 根据已有信息重组目标、依赖和边界，避免无故加长。'
 ].join('\n');
 
 // Never propagate provider diagnostics, fetch errors, abort reasons or callback errors.

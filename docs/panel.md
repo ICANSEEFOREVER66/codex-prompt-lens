@@ -1,4 +1,4 @@
-# Prompt Lens 2.8.1 面板
+# Prompt Lens 2.8.2 面板
 
 首次打开时，在 **接入你的 API** 点 **配置 API**，选择兼容 OpenAI Chat Completions 的服务。面板和聊天技能都使用你接入的 API。**使用说明** 中也可查看接入步骤。
 
@@ -143,7 +143,7 @@ codex mcp add prompt-lens -- "$(command -v node)" "$PWD/mcp/server.mjs"
 ## 优化与确认
 
 1. 在 **修改前** 输入需求，或点 **试用示例**。方向可选通用、编程开发、写作表达、忠实整理或自定义。自定义时可以写「保留原话，只改错字并分段」。
-2. 面板支持 **智能识别** 和三档强度。轻度侧重措辞，标准兼顾措辞和结构，深度进一步梳理目标及约束。点 **一键优化** 或按 `Ctrl / ⌘ + Enter`。
+2. 方向默认选 **智能识别**。优化强度有两档，默认的 **深度** 会按已有目标和约束重新组织内容，**标准** 侧重精简措辞、理顺层次。点 **一键优化** 或按 `Ctrl / ⌘ + Enter`。
 3. **修改后** 显示加载动画和文字，原文保持可见。浏览器面板可以逐段显示流式结果，MCP 会话面板在完成后整段显示。**首字** 指收到第一段可见文字的时间，**总耗时** 指完整结果到达的时间。
 4. 在 **修改后** 编辑结果。**复制** 和 **填入对话框** 都使用当前结果。结果为空或正在生成时不能复制或回填。
 
@@ -184,7 +184,7 @@ $prompt-lens
 仅优化
 引擎=自定义 API
 方向=忠实整理
-强度=标准
+强度=深度
 整理课堂口述稿，保留原话和问答，只校字、断句、分段。
 ```
 
@@ -215,7 +215,7 @@ AI 优化的原始需求上限为 20,000，自定义方向为 1,500，定向版�
 | 遇到的情况 | 处理方式 |
 | --- | --- |
 | 侧栏显示「未能显示 Prompt Lens」或提示仍在运行旧版服务 | 保存草稿后完全退出 Codex 再打开，从会话侧栏重新进入。仅点「重试」可能仍会使用之前启动的进程。无需重装或清空配置。 |
-| 旧版无法连接更新服务 | 用 v2.8.1 完整包更新已安装的组件，再重启面板。Windows 需要代理时建议使用 Node.js 24.5 以上版本，并检查系统 HTTP 或 HTTPS 代理是否可用。 |
+| 旧版无法连接更新服务 | 用 v2.8.2 完整包更新已安装的组件，再重启面板。Windows 需要代理时建议使用 Node.js 24.5 以上版本，并检查系统 HTTP 或 HTTPS 代理是否可用。 |
 | 从 v2.6.0 升级且启用主动模式 | 一键更新后再在新版完整包运行 `node setup.mjs install`，刷新用户级指令中的 API 授权规则 |
 | 旧版找不到更新入口 | 首次从 v2.5.0 或更早版本升级，请在新版完整包里运行对应安装命令 |
 | 无法连接更新服务 | 确认能访问项目的 GitHub Releases 后手动检查。失败不会自动把请求转给其他站点 |
@@ -252,5 +252,5 @@ codex mcp remove prompt-lens
 - `api_status`、`open_lens_settings`、`lens_updates`、`lens_prompt` 和 `optimize_prompt` 使用 `_meta.ui.visibility: ["app"]`。遵循该约定的宿主只向面板开放这几个工具。可见性由宿主执行，原始 stdio 不验证调用者身份。宿主在 `ui/initialize` 声明 `hostCapabilities.serverTools` 后，面板通过 `tools/call` 发起调用。
 - `lens_prompt` 仅接受 `status`、`save`、`reset` 三种操作。仅保存时传入 `prompt`。偏好和默认值只通过 `structuredContent` 返回，普通文本只说明读取或保存结果。
 - `api_status` 接受空对象 `{}`，只提供配置状态、地址、模型、是否有密钥、存储说明及 `editable: false`。不能返回密钥或修改设置。
-- `optimize_prompt` 首次请求包含 `text`、`direction`、`strength`，自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。请求必须另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。
+- `optimize_prompt` 首次请求包含 `text`、`direction`，可选的 `strength` 为 `standard` 或 `deep`（默认），自定义方向用 `custom`。继续优化时，字符串 `previous` 和 `feedback` 必须同时传入。请求必须另附 `engine: "api"` 和与当前配置一致的 `apiEndpoint`、`apiModel`。成功时 `structuredContent` 只包含 `{prompt, direction}`，另附同内容的 JSON 文本。失败时返回 `isError: true` 与可展示的说明。取消能否传至服务取决于宿主是否转发 `notifications/cancelled`。
 - 本机智能面板通过同源 `POST /api/settings`、`POST /api/prompt`、`POST /api/updates` 和 `POST /api/optimize` 访问[本机服务](../mcp/web.mjs)。服务检查主机、来源和每次启动生成的令牌。浏览器不直接请求外部模型。详细协议与安装目录见[实现方案](architecture.md)。
